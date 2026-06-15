@@ -1,0 +1,508 @@
+---
+title: "Proof of Concept"
+format: 
+  html:
+    toc: true
+editor_options: 
+  chunk_output_type: console
+---
+
+The purpose of this analysis is to practice and demonstrate the proof of concept. Data and code for this project are from the following study:
+
+> Giletta, M., Choukas-Bradley, S., Maes, M., Linthicum, K. P., Card, N. A., & Prinstein, M. J. (2021). A meta-analysis of longitudinal peer influence effects in childhood and adolescence. *Psychological Bulletin*, 147(7), 719–747. https://doi.org/10.1037/bul0000329
+
+# Set Up
+## Load Libraries
+```{r}
+# install.packages("pacman")
+pacman::p_load(tidyverse, osfr, here, metafor, readr, psych, clubSandwich, robumeta)
+```
+
+## Load OSF repo from Giletta study
+```{r}
+cr_project <- osf_retrieve_node("e9tk5") 
+osf_ls_files(cr_project)
+
+# osf_ls_files(cr_project) %>%
+#   osf_download(path = here("test/data"))
+```
+
+:::callout-tip
+You can find all files downloaded in the `test/data` subfolder.
+:::
+
+## Import Data
+```{r}
+org_data <- read_delim(here("test/data/Data_MPI.csv"), 
+    delim = ";", escape_double = FALSE, trim_ws = TRUE)
+
+data <- org_data
+```
+
+## Standardize variable names
+```{r}
+names(data) <- tolower(names(data))
+```
+
+# Descriptives
+## Cross-lagged Effect Sizes
+```{r}
+describe(data$cles)
+```
+
+# Analysis
+## 4-MLM 
+
+### Overall Model
+```{r}
+overallCL <- rma.mv(
+  yi = cles, # vector with observed effects 
+  V = clvar, # sampling variance (or sampling error)
+  random = list(~1 | esid, ~1 | waveid, ~1 | studyid), # specify clusters and random effects
+  tdist = TRUE, 
+  data = data)
+
+summary(overallCL)
+```
+
+:::callout-note
+As you can see here, we have several outputs. 
+
+1.  We find significant levels of heterogeneity (omnibus).
+2.  You can see that there were 60 studies, 117 within study effects, and 233 within-study within-effect effects.
+3.  Moreover, we find that the mean CL effect is significant: $\beta$ = 0.075, which is quite large.
+:::
+
+### RVE Correction
+```{r}
+coef_test(overallCL, vcov = "CR2", cluster = data$studyid)
+conf_int(overallCL, vcov="CR2",level = 0.95, test = "Satterthwaite")
+```
+
+:::callout-note
+Gilleta and colleagues decided to apply a more restrictive standard error correction, but it supported initial findings.
+:::
+
+## Tests for Heterogeneity
+
+```{r}
+## Heterogeneity ESID
+NoESVar <- rma.mv(
+  yi = cles, # vector with observed effects 
+  V = clvar, # sampling variance (or sampling error)
+  random = list(~1 | esid, ~1 | waveid, ~1 | studyid), # specify clusters and random effects
+  tdist = TRUE, 
+  sigma2=c(0,NA,NA),
+  data = data)
+anova(overallCL,NoESVar)
+
+## Heterogeneity WaveID
+NoWaveVar <- rma.mv(
+  yi = cles, # vector with observed effects 
+  V = clvar, # sampling variance (or sampling error)
+  random = list(~1 | esid, ~1 | waveid, ~1 | studyid), # specify clusters and random effects
+  tdist = TRUE, 
+  sigma2=c(NA, 0, NA),
+  data = data)
+anova(overallCL,NoWaveVar)
+
+## Heterogeneity idES
+NoStudyVar <- rma.mv(
+  yi = cles, # vector with observed effects 
+  V = clvar, # sampling variance (or sampling error)
+  random = list(~1 | esid, ~1 | waveid, ~1 | studyid), # specify clusters and random effects
+  tdist = TRUE, 
+  sigma2=c(NA, NA, 0),
+  data = data)
+anova(overallCL,NoStudyVar)
+```
+
+## Funnel Plots
+```{r}
+funnel(overallCL,  yaxis="vinv", xlab = "Effect size")
+```
+
+# PET-PEESE Adjustment
+:::callout-note
+What is `PET-PEESE`? 
+
+According to [Bartos et al. (2022)](https://journals.sagepub.com/doi/full/10.1177/25152459221109259), "*PET-PEESE is a meta-analytic estimator that adjusts for the correlation between effect sizes and standard errors.*
+
+*Because the standard error of standardized effect sizes depends on the sample size, the term “small-study effects” is often used to refer to the overestimation of the meta-analytic mean effect size that is due to less precise studies. The general idea behind PET-PEESE, and the other funnel-plot-based methods, is that the effect sizes and standard errors ought to be unrelated in the absence of publication bias—information about the standard error of any given study should not inform about the effect-size estimate of the study.*
+
+*Publication bias can introduce a relationship between the effect sizes and standard errors; studies with large sample sizes will usually get published, whereas small studies will be published only if they reach statistical significance. Therefore, the presence of publication bias often results in a relative increase of imprecise studies with inflated effect-size estimates.*
+
+*PET-PEESE corrects for the effect-size inflation by using a two-step procedure. In the first step, the PET model, specifying a weighted least square regression predicting the effect sizes with standard errors, is estimated and used to test for the presence of the effect with α = .10 as recommended by Stanley and Doucouliagos (2014), Stanley (2017), and Renkewitz and Keiner (2019). If the PET effect-size estimate is significant, the PEESE model, specifying a weighted least square regression predicting the effect sizes with standard errors squared, is used for publication-bias adjustment because it provides a better effect-size approximation in the presence of an effect. If the PET effect-size estimate is not significant, the PET model and its effect-size estimate is used (Stanley, 2017). PET-PEESE has been shown to provide appropriate corrections for publication bias in applied examples (Carter & McCullough, 2014; Kvarven et al., 2020).*"
+
+[Statistician](https://stat.ethz.ch/pipermail/r-sig-meta-analysis/2022-May/004035.html) demonstrates how we can incorporate in `metafor` package.
+:::
+
+### Create Standard Error
+
+We can calculate standard error by calculating the square root of sample variance.
+
+```{r}
+data$sei <- sqrt(data$clvar) 
+```
+
+## PET (Rodgers & Pustejovsky, 2021)
+```{r}
+PET <- rma.mv(
+  yi = cles,
+  V = clvar,
+  mods = ~ sei, # standard error as predictor
+  random = list(~1 | esid, ~1 | waveid, ~1 | studyid),
+  tdist = TRUE,
+  data = data
+)
+
+summary(PET)
+```
+
+:::callout-note
+Technically, we would stop here, and not move to PEESE, since `sei` as not significant. But for illustrative purposes, we do so below:
+:::
+
+## PEESE
+```{r}
+PEESE <- rma.mv(
+  yi = cles,
+  V = clvar,
+  mods = ~ I(sei^2),
+  random = list(~1 | esid, ~1 | waveid, ~1 | studyid),
+  tdist = TRUE,
+  data = data
+)
+
+summary(PEESE)
+```
+
+# Moderatators
+## Continuous
+### Age at Baseline (Linear)
+```{r}
+AgeWave <- rma.mv(
+  yi = cles,
+  V = clvar,
+  mods = ~ agewave,
+  random = list(~1 | esid, ~1 | waveid, ~1 | studyid),
+  tdist = TRUE,
+  data = data)
+
+AgeWave
+```
+
+### Age at Baseline (Quadratic)
+```{r}
+data$agewavesq <- data$agewave^2
+
+AgeWaveSq <- rma.mv(
+  yi = cles,
+  V = clvar,
+  mods = ~ agewave + agewavesq,
+  random = list(~1 | esid, ~1 | waveid, ~1 | studyid),
+  tdist = TRUE,
+  data = data)
+
+AgeWaveSq
+```
+
+### Timelag
+```{r}
+data$timelagywc <- (data$timelagy) - (weighted.mean(data$timelagy, data$clvar, na.rm = TRUE))
+```
+
+We need to center the timelag, using weighted mean.
+
+```{r}
+data$timelagsqywc <-data$timelagywc^2
+```
+
+We also need to create a quadratic lag term.
+
+```{r}
+TimeLagSqYWC <- rma.mv(
+  yi = cles,
+  V = clvar,
+  mods = ~ timelagywc + timelagsqywc,
+  random = list(~1 | esid, ~1 | waveid, ~1 | studyid),
+  tdist = TRUE,
+  data = data)
+
+TimeLagSqYWC
+```
+
+
+## Categorical
+### Type of Behavior
+```{r}
+table(data$behav3l)
+
+beh_mod <- rma.mv(
+  yi = cles,
+  V = clvar,
+  mods = ~ factor(behav3l),
+  random = list(~1 | esid, ~1 | waveid, ~1 | studyid),
+  tdist = TRUE,
+  data = data)
+
+beh_mod
+```
+
+```{r}
+#| eval: false
+#| include: false
+simulate_power <- function(
+  n_sim = 1000,      # number of Monte Carlo iterations; 1000 is standard for stable estimates,
+                     # use 500 for quick checks and 5000 for final reporting
+  
+  J,                 # number of STUDIES (level 3 clusters)
+                     # this is your primary sample size parameter — 
+                     # power is most sensitive to J in meta-analysis
+  
+  mu,                # true overall average effect size (the intercept you're testing)
+                     # set this to the smallest effect of practical concern,
+                     # NOT the estimate from your pilot data
+  
+  sigma2_study,      # level 3 variance: between-study heterogeneity
+                     # captures the fact that different studies (e.g., study A vs study B)
+                     # may estimate systematically different true effects,
+                     # due to differences in sample, design, context, etc.
+                     # pull from overallCL$sigma2[3] in your fitted model
+  
+  sigma2_wave,       # level 2 variance: within-study, between-timepoint heterogeneity
+                     # captures the fact that within the SAME study, effects measured
+                     # at different timepoints (e.g., 3-month vs 12-month follow-up)
+                     # may differ systematically — this is the longitudinal component.
+                     # e.g., study A at T1 vs study A at T2 may differ beyond sampling error
+                     # pull from overallCL$sigma2[2] in your fitted model
+  
+  sigma2_es,         # level 1 variance: within-timepoint, between-effect-size heterogeneity
+                     # captures the fact that within the SAME study at the SAME timepoint,
+                     # multiple effect sizes (e.g., different outcome measures, subgroups)
+                     # may differ from each other.
+                     # e.g., study A at T1 reports both depression and anxiety outcomes
+                     # pull from overallCL$sigma2[1] in your fitted model
+  
+  n_waves,           # average number of timepoints (waves) per study
+                     # this is your level 2 cluster size
+                     # in a longitudinal meta-analysis, studies may report effects at
+                     # e.g., post-test, 3-month, 6-month, 12-month follow-up
+  
+  n_es,              # average number of effect sizes per timepoint per study
+                     # this is your level 1 cluster size
+                     # e.g., if a study reports depression AND anxiety at each timepoint,
+                     # n_es = 2
+  
+  mean_var,          # average sampling variance (NOT standard error) across effect sizes
+                     # this reflects primary study precision — smaller = more precise studies
+                     # use median(data$clvar) from your real data to anchor the simulation
+                     # realistically; using mean can be skewed by outliers
+  
+  alpha = 0.05       # type I error rate for the hypothesis test on the intercept
+                     # conventionally 0.05; adjust if you are using a stricter threshold
+) {
+  
+  # storage vector: will hold 1 (significant) or 0 (not significant) for each simulation,
+  # or NA if the model failed to converge
+  significant <- numeric(n_sim)
+  
+  for (i in 1:n_sim) {
+    
+    # -------------------------------------------------------------------------
+    # STEP 1: SIMULATE THE CLUSTERING STRUCTURE
+    # -------------------------------------------------------------------------
+    # We build up the ID variables from the top level down.
+    # The structure is:
+    #   studyid:  J studies                                    [level 3]
+    #     waveid: n_waves timepoints nested within each study  [level 2]
+    #       esid: n_es effect sizes nested within each wave    [level 1]
+    #
+    # Total number of effect sizes = J * n_waves * n_es
+    # This assumes a BALANCED design for simplicity.
+    # In reality your data will be unbalanced (studies differ in n_waves and n_es),
+    # which means this simulation will slightly overestimate power.
+    # To simulate unbalanced data, replace n_waves and n_es with draws from
+    # a distribution (e.g., rpois() or sample() from your observed counts).
+    # -------------------------------------------------------------------------
+    
+    total_es <- J * n_waves * n_es
+    
+    # study ID: each study has n_waves * n_es rows
+    studyid <- rep(1:J, each = n_waves * n_es)
+    
+    # wave ID: each wave is unique across the whole dataset (not restarted per study)
+    # so study 1 has waves 1..n_waves, study 2 has waves (n_waves+1)..(2*n_waves), etc.
+    waveid <- rep(1:(J * n_waves), each = n_es)
+    
+    # effect size ID: each row is its own unique effect size
+    esid <- 1:total_es
+    
+    # -------------------------------------------------------------------------
+    # STEP 2: SIMULATE RANDOM EFFECTS AT EACH LEVEL
+    # -------------------------------------------------------------------------
+    # Each level contributes a random deviation from the grand mean (mu).
+    # These are the "true" sources of heterogeneity in your model.
+    #
+    # Level 3 (study): u_study
+    #   One random draw per study, shared by all waves and ES within that study.
+    #   Represents: study A is systematically higher/lower than average,
+    #   regardless of timepoint or outcome.
+    #
+    # Level 2 (wave): u_wave  
+    #   One random draw per wave (timepoint within study), shared by all ES
+    #   at that timepoint. Represents: within study A, the 6-month follow-up
+    #   is systematically higher/lower than study A's own average.
+    #   This is the KEY longitudinal component — it captures the idea that
+    #   effects may grow or decay over time within a study, beyond what
+    #   the study-level effect captures.
+    #
+    # Level 1 (ES): u_es
+    #   One random draw per effect size. Represents: within study A at T2,
+    #   the depression outcome is higher/lower than the wave average.
+    #   Captures outcome-level or subgroup-level variation within a timepoint.
+    # -------------------------------------------------------------------------
+    
+    # level 3: one value per study, expanded to fill all rows for that study
+    u_study <- rep(rnorm(J, mean = 0, sd = sqrt(sigma2_study)), 
+                   each = n_waves * n_es)
+    
+    # level 2: one value per wave, expanded to fill all rows for that wave
+    u_wave  <- rep(rnorm(J * n_waves, mean = 0, sd = sqrt(sigma2_wave)), 
+                   each = n_es)
+    
+    # level 1: one value per effect size (already at the lowest level)
+    u_es    <- rnorm(total_es, mean = 0, sd = sqrt(sigma2_es))
+    
+    # -------------------------------------------------------------------------
+    # STEP 3: SIMULATE SAMPLING VARIANCE AND SAMPLING ERROR
+    # -------------------------------------------------------------------------
+    # Sampling variance (clvar) reflects primary study precision —
+    # it is NOT a random effect. It is fixed by the primary study's sample size
+    # and design. We simulate it here because we don't know in advance what
+    # studies will be included.
+    #
+    # We use a Gamma distribution because sampling variances are:
+    #   (a) strictly positive
+    #   (b) right-skewed (a few very small/imprecise studies)
+    #   (c) this matches empirical distributions of sampling variances
+    #
+    # The shape=2, rate=2/mean_var parameterization gives E[clvar] = mean_var
+    # with some realistic spread. You can tune shape to be more/less variable.
+    # If you want less variability in precision across studies, increase shape.
+    #
+    # Sampling error (e) is then drawn from N(0, clvar_i) for each effect size,
+    # representing the random error around the true effect for that specific
+    # primary study estimate.
+    # -------------------------------------------------------------------------
+    
+    clvar <- rgamma(total_es, shape = 2, rate = 2 / mean_var)
+    e     <- rnorm(total_es, mean = 0, sd = sqrt(clvar))
+    
+    # -------------------------------------------------------------------------
+    # STEP 4: GENERATE OBSERVED EFFECT SIZES
+    # -------------------------------------------------------------------------
+    # The observed effect size is the sum of:
+    #   mu        = grand mean (what we're testing)
+    #   u_study   = study-level deviation        [level 3]
+    #   u_wave    = timepoint-level deviation     [level 2]
+    #   u_es      = outcome-level deviation       [level 1]
+    #   e         = sampling error                [level 0 / observed]
+    #
+    # This matches the data-generating process implied by your rma.mv model
+    # with random = list(~1 | esid, ~1 | waveid, ~1 | studyid)
+    # -------------------------------------------------------------------------
+    
+    yi <- mu + u_study + u_wave + u_es + e
+    
+    # -------------------------------------------------------------------------
+    # STEP 5: FIT THE MODEL
+    # -------------------------------------------------------------------------
+    # We fit the same model you use for your actual analysis.
+    # tdist = TRUE uses t-distribution for inference rather than z,
+    # which is more conservative and appropriate for meta-analysis.
+    #
+    # tryCatch() wraps the model fit because rma.mv can occasionally fail to
+    # converge, especially with small J or extreme variance configurations.
+    # Failed fits return NULL and are recorded as NA in the results,
+    # then excluded from the power calculation via na.rm = TRUE.
+    # A high rate of NULL fits (> 5%) suggests your parameter configuration
+    # is problematic — check sigma2 values and J.
+    # -------------------------------------------------------------------------
+    
+    dat <- data.frame(yi, clvar, esid, waveid, studyid)
+    
+    fit <- tryCatch(
+      rma.mv(
+        yi = yi,
+        V = clvar,
+        random = list(~1 | esid, ~1 | waveid, ~1 | studyid),
+        tdist = TRUE,
+        data = dat
+      ),
+      error = function(e) NULL
+    )
+    
+    # -------------------------------------------------------------------------
+    # STEP 6: EXTRACT RESULT
+    # -------------------------------------------------------------------------
+    # We test whether the INTERCEPT (the overall average effect = mu) is
+    # significantly different from zero at the specified alpha level.
+    # fit$pval[1] is the p-value for the intercept in rma.mv output.
+    # Power = proportion of simulations where we correctly reject H0: mu = 0
+    # when mu is actually nonzero (as specified above).
+    # -------------------------------------------------------------------------
+    
+    if (!is.null(fit)) {
+      significant[i] <- fit$pval[1] < alpha
+    } else {
+      significant[i] <- NA
+    }
+  }
+  
+  # -------------------------------------------------------------------------
+  # STEP 7: COMPUTE POWER
+  # -------------------------------------------------------------------------
+  # Power = proportion of simulations yielding a significant result.
+  # na.rm = TRUE excludes convergence failures from the denominator.
+  # Also return n_converged so you can check the convergence failure rate.
+  # -------------------------------------------------------------------------
+  
+  n_converged <- sum(!is.na(significant))
+  power       <- mean(significant, na.rm = TRUE)
+  
+  cat("Converged:", n_converged, "/", n_sim, "\n")
+  cat("Power:    ", round(power, 3), "\n")
+  
+  return(list(
+    power       = power,
+    n_converged = n_converged,
+    n_sim       = n_sim
+  ))
+}
+```
+
+
+```{r}
+#| eval: false
+#| include: false
+# extract variance components from your fitted model
+# order matches your random = list(~1|esid, ~1|waveid, ~1|studyid)
+sigma2_es    <- overallCL$sigma2[1]   # level 1: within wave
+sigma2_wave  <- overallCL$sigma2[2]   # level 2: within study, between wave
+sigma2_study <- overallCL$sigma2[3]   # level 3: between study
+
+result <- simulate_power(
+  n_sim        = 1000,
+  J            = 50,                      # vary this to get a power curve
+  mu           = 0.20,                    # smallest effect of practical concern
+  sigma2_study = sigma2_study,
+  sigma2_wave  = sigma2_wave,
+  sigma2_es    = sigma2_es,
+  n_waves      = 3,                       # typical waves per study in your data
+  n_es         = 2,                       # typical ES per wave per study
+  mean_var     = median(data$clvar)       # anchor to your real sampling variances
+)
+```
+
+

@@ -15,7 +15,7 @@ The purpose of this analysis is to practice and demonstrate the proof of concept
 ## Load Libraries
 ```{r}
 # install.packages("pacman")
-pacman::p_load(tidyverse, osfr, here, metafor, readr, psych, clubSandwich, robumeta)
+pacman::p_load(tidyverse, osfr, here, metafor, readr, psych, clubSandwich, robumeta, DT)
 ```
 
 ## Load OSF repo from Giletta study
@@ -45,6 +45,11 @@ names(data) <- tolower(names(data))
 ```
 
 # Descriptives
+## Data
+```{r}
+DT::datatable(data)
+```
+
 ## Cross-lagged Effect Sizes
 ```{r}
 describe(data$cles)

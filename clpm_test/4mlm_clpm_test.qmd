@@ -353,6 +353,8 @@ Knowing that we can estimate the model, using a correlation matrix, we can now c
 
 Moreover, when the workflow detects an error or warning, we will force the generated CL values to be "CHECK-REQUIRED", which will draw our attention to validating the findings. Otherwise, we will use generated parameters in the 4-ML-MAM.
 
+You can see the R-script [here](https://github.com/follhim/mst_meta-analysis/blob/main/clpm_test/clpm_workflow.R).
+
 **1. Load & filter data.** Reads the Excel file and drops rows missing the minimum required correlations (rx1x2, rx1y1, rx1y2, rx2y1, rx2y2, ry1y2) or sample size.
 
 **2. Detect timepoints per row.** For each row, checks whether the T3 correlations (rx1x3, rx2x3, ry1y3, etc.) are present. This determines which models can run.

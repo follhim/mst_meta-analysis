@@ -1,0 +1,83 @@
+---
+title: "Longitudinal Meta-Analysis of Minority Stressors and Mental Health"
+subtitle: "A Proof of Concept"
+author: Seungju Kim
+date: last-modified
+format:
+  illinois-revealjs:
+    incremental: true
+---
+
+## Agenda
+1.  Articulate 3-Stage Meta-Analytic Model Strategy
+2.  Demonstrate Using an Example.
+
+# 3-Stage Meta-Analytic Model
+## Step 1. Creating the correlation matrix
+
+-  To estimate any model in `lavaan`, we need a covariance or correlation matrix.
+-  Preference will be given to covariance, but correlation will be fine.
+-  All we need are **standardized** CL effects, which can be done with correlation matrix. 
+-  For any combination of X and Y, we need all possible correlations.
+
+## Example
+A Classic CLPM with 3 Timepoints
+```{r}
+#| eval: false
+#| echo: true
+#| code-line-numbers: "|2-3|5-7|"
+CLPM <- '
+  t2x + t2y ~ t1x + t1y
+  t3x + t3y ~ t2x + t2y
+
+  t1x ~~ t1y
+  t2x ~~ t2y
+  t3x ~~ t3y
+'
+```
+
+---
+CLPM in `lavaan`
+
+```{r}
+#| eval: false
+#| echo: true
+#| code-line-numbers: "|2|3|4|5|6"
+lavaan(
+  model = CLPM,
+  data = NULL,
+  sample.cov = studyid_001_cov,
+  sample.nobs = 300,
+  estimator = "mlr"
+)
+```
+
+
+
+## How will we handle missing data?
+
+-  When studies report correlation table, they are almost always use **pairwise** deletion.
+-  This is problematic, because sample sizes can vary from one timepoint to another, something `lavaan` or any statistical software is not able to take into account. 
+
+::: {.fragment style="text-align: center;"}
+*N*~T1~ = 300  
+*N*~T2~ = 100
+:::
+
+-  For any correlation/covariance matrix, we need to tell `lavaan` the # of observations. 
+-  You cannot tell `lavaan` the pairwise sample for one parameter, and a different one for another. 
+
+## Possible Solutions
+-  Best case scenario
+   -  We have access to raw data
+   -  We can estimate a CLPM like any other study using FIML.
+-  2nd best scenario
+   -  Authors give us a FIML covariance/correlation matrix
+   -  We can just tell `lavaan` the full sample size.
+-  Worst case scenario
+   -  use the smallest # of observations when estimating CLPM, to be conservative.
+
+## Are standard errors reliable?
+
+## Estimating a (RI-)CLPM
+## Extracting CL effects into a 4-ML Meta-Analytic Model

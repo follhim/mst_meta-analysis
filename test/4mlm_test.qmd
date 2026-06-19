@@ -55,10 +55,8 @@ DT::datatable(data)
 describe(data$cles)
 ```
 
-# Analysis
-## 4-MLM 
-
-### Overall Model
+# 4-MLM  Analysis
+## Overall Model
 ```{r}
 overallCL <- rma.mv(
   yi = cles, # vector with observed effects 
@@ -78,7 +76,7 @@ As you can see here, we have several outputs.
 3.  Moreover, we find that the mean CL effect is significant: $\beta$ = 0.075, which is quite large.
 :::
 
-### RVE Correction
+#### RVE Correction
 ```{r}
 coef_test(overallCL, vcov = "CR2", cluster = data$studyid)
 conf_int(overallCL, vcov="CR2",level = 0.95, test = "Satterthwaite")
@@ -88,7 +86,7 @@ conf_int(overallCL, vcov="CR2",level = 0.95, test = "Satterthwaite")
 Gilleta and colleagues decided to apply a more restrictive standard error correction, but it supported initial findings.
 :::
 
-## Tests for Heterogeneity
+### Tests for Heterogeneity
 
 ```{r}
 ## Heterogeneity ESID
@@ -122,12 +120,12 @@ NoStudyVar <- rma.mv(
 anova(overallCL,NoStudyVar)
 ```
 
-## Funnel Plots
+### Funnel Plots
 ```{r}
 funnel(overallCL,  yaxis="vinv", xlab = "Effect size")
 ```
 
-# PET-PEESE Adjustment
+## PET-PEESE Adjustment
 :::callout-note
 What is `PET-PEESE`? 
 
@@ -142,7 +140,7 @@ According to [Bartos et al. (2022)](https://journals.sagepub.com/doi/full/10.117
 [Statistician](https://stat.ethz.ch/pipermail/r-sig-meta-analysis/2022-May/004035.html) demonstrates how we can incorporate in `metafor` package.
 :::
 
-### Create Standard Error
+#### Create Standard Error
 
 We can calculate standard error by calculating the square root of sample variance.
 
@@ -150,7 +148,7 @@ We can calculate standard error by calculating the square root of sample varianc
 data$sei <- sqrt(data$clvar) 
 ```
 
-## PET (Rodgers & Pustejovsky, 2021)
+### PET (Rodgers & Pustejovsky, 2021)
 ```{r}
 PET <- rma.mv(
   yi = cles,
@@ -168,7 +166,7 @@ summary(PET)
 Technically, we would stop here, and not move to PEESE, since `sei` as not significant. But for illustrative purposes, we do so below:
 :::
 
-## PEESE
+### PEESE
 ```{r}
 PEESE <- rma.mv(
   yi = cles,
@@ -182,9 +180,9 @@ PEESE <- rma.mv(
 summary(PEESE)
 ```
 
-# Moderatators
-## Continuous
-### Age at Baseline (Linear)
+## Moderatators
+### Continuous
+#### Age at Baseline (Linear)
 ```{r}
 AgeWave <- rma.mv(
   yi = cles,
@@ -197,7 +195,7 @@ AgeWave <- rma.mv(
 AgeWave
 ```
 
-### Age at Baseline (Quadratic)
+#### Age at Baseline (Quadratic)
 ```{r}
 data$agewavesq <- data$agewave^2
 
@@ -212,7 +210,7 @@ AgeWaveSq <- rma.mv(
 AgeWaveSq
 ```
 
-### Timelag
+#### Timelag
 ```{r}
 data$timelagywc <- (data$timelagy) - (weighted.mean(data$timelagy, data$clvar, na.rm = TRUE))
 ```
@@ -238,8 +236,8 @@ TimeLagSqYWC
 ```
 
 
-## Categorical
-### Type of Behavior
+### Categorical
+#### Type of Behavior
 ```{r}
 table(data$behav3l)
 

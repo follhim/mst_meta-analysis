@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Seungju Kim">
+
+<title>CLPM Proof of Concept</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="4mlm_clpm_test_files/libs/clipboard/clipboard.min.js"></script>
+<script src="4mlm_clpm_test_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="4mlm_clpm_test_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="4mlm_clpm_test_files/libs/quarto-html/popper.min.js"></script>
+<script src="4mlm_clpm_test_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="4mlm_clpm_test_files/libs/quarto-html/anchor.min.js"></script>
+<link href="4mlm_clpm_test_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="4mlm_clpm_test_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="4mlm_clpm_test_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="4mlm_clpm_test_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="4mlm_clpm_test_files/libs/bootstrap/bootstrap-deffc990c179107d657350706e70a5db.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="4mlm_clpm_test_files/libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet">
+<script src="4mlm_clpm_test_files/libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<link href="4mlm_clpm_test_files/libs/datatables-css-0.0.0/datatables-crosstalk.css" rel="stylesheet">
+<script src="4mlm_clpm_test_files/libs/datatables-binding-0.34.0/datatables.js"></script>
+<script src="4mlm_clpm_test_files/libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<link href="4mlm_clpm_test_files/libs/dt-core-1.13.6/css/jquery.dataTables.min.css" rel="stylesheet">
+<link href="4mlm_clpm_test_files/libs/dt-core-1.13.6/css/jquery.dataTables.extra.css" rel="stylesheet">
+<script src="4mlm_clpm_test_files/libs/dt-core-1.13.6/js/jquery.dataTables.min.js"></script>
+<link href="4mlm_clpm_test_files/libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet">
+<script src="4mlm_clpm_test_files/libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-full">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#main-objective" id="toc-main-objective" class="nav-link active" data-scroll-target="#main-objective">Main Objective</a>
+  <ul>
+  <li><a href="#what-is-the-main-analytical-strategy" id="toc-what-is-the-main-analytical-strategy" class="nav-link" data-scroll-target="#what-is-the-main-analytical-strategy">What is the main analytical strategy?</a>
+  <ul>
+  <li><a href="#what-is-the-3-step-approach-and-who-created-it" id="toc-what-is-the-3-step-approach-and-who-created-it" class="nav-link" data-scroll-target="#what-is-the-3-step-approach-and-who-created-it">What is the 3-Step Approach? And who created it?</a></li>
+  <li><a href="#step-1-create-the-correlationcovariance-matrix" id="toc-step-1-create-the-correlationcovariance-matrix" class="nav-link" data-scroll-target="#step-1-create-the-correlationcovariance-matrix">Step 1: Create the correlation/covariance matrix</a></li>
+  <li><a href="#step-2-we-will-estimate-the-clpm-model" id="toc-step-2-we-will-estimate-the-clpm-model" class="nav-link" data-scroll-target="#step-2-we-will-estimate-the-clpm-model">Step 2: We will estimate the CLPM model</a></li>
+  <li><a href="#step-3-we-will-estimate-a-4-level-ml-meta-analytic-model" id="toc-step-3-we-will-estimate-a-4-level-ml-meta-analytic-model" class="nav-link" data-scroll-target="#step-3-we-will-estimate-a-4-level-ml-meta-analytic-model">Step 3: We will estimate a 4-level ML-Meta-Analytic Model</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#step-1.-creating-the-correlation-matrix" id="toc-step-1.-creating-the-correlation-matrix" class="nav-link" data-scroll-target="#step-1.-creating-the-correlation-matrix">Step 1. Creating the correlation matrix</a>
+  <ul>
+  <li><a href="#conceptual-example" id="toc-conceptual-example" class="nav-link" data-scroll-target="#conceptual-example">Conceptual Example</a></li>
+  </ul></li>
+  <li><a href="#step-2.-estimate-ri-clpm" id="toc-step-2.-estimate-ri-clpm" class="nav-link" data-scroll-target="#step-2.-estimate-ri-clpm">Step 2. Estimate (RI-)CLPM</a>
+  <ul>
+  <li><a href="#clpm" id="toc-clpm" class="nav-link" data-scroll-target="#clpm">CLPM</a>
+  <ul>
+  <li><a href="#lag1" id="toc-lag1" class="nav-link" data-scroll-target="#lag1">Lag(1)</a></li>
+  <li><a href="#lag2" id="toc-lag2" class="nav-link" data-scroll-target="#lag2">Lag(2)</a></li>
+  </ul></li>
+  <li><a href="#ri-clpm" id="toc-ri-clpm" class="nav-link" data-scroll-target="#ri-clpm">RI-CLPM</a>
+  <ul>
+  <li><a href="#lag1-1" id="toc-lag1-1" class="nav-link" data-scroll-target="#lag1-1">Lag(1)</a></li>
+  <li><a href="#lag2-1" id="toc-lag2-1" class="nav-link" data-scroll-target="#lag2-1">Lag(2)</a></li>
+  <li><a href="#problem-1-how-will-we-handle-missing-data" id="toc-problem-1-how-will-we-handle-missing-data" class="nav-link" data-scroll-target="#problem-1-how-will-we-handle-missing-data">Problem #1: How will we handle missing data?</a>
+  <ul>
+  <li><a href="#possible-solutions" id="toc-possible-solutions" class="nav-link" data-scroll-target="#possible-solutions">Possible Solutions</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#stream-lined-workflow" id="toc-stream-lined-workflow" class="nav-link" data-scroll-target="#stream-lined-workflow">Stream-lined Workflow</a>
+  <ul>
+  <li><a href="#clpm-data" id="toc-clpm-data" class="nav-link" data-scroll-target="#clpm-data">CLPM Data</a></li>
+  <li><a href="#ri-clpm-data" id="toc-ri-clpm-data" class="nav-link" data-scroll-target="#ri-clpm-data">RI-CLPM Data</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#step-3.-estimating-a-4-ml-meta-analytic-model" id="toc-step-3.-estimating-a-4-ml-meta-analytic-model" class="nav-link" data-scroll-target="#step-3.-estimating-a-4-ml-meta-analytic-model">Step 3. Estimating a 4-ML Meta-Analytic Model</a>
+  <ul>
+  <li><a href="#clpm-4-ml-mam" id="toc-clpm-4-ml-mam" class="nav-link" data-scroll-target="#clpm-4-ml-mam">CLPM 4-ML-MAM</a>
+  <ul>
+  <li><a href="#overall-results" id="toc-overall-results" class="nav-link" data-scroll-target="#overall-results">Overall Results</a>
+  <ul>
+  <li><a href="#funnel-plot" id="toc-funnel-plot" class="nav-link" data-scroll-target="#funnel-plot">Funnel Plot</a></li>
+  <li><a href="#catapillar-plot" id="toc-catapillar-plot" class="nav-link" data-scroll-target="#catapillar-plot">Catapillar Plot</a></li>
+  </ul></li>
+  <li><a href="#time-lag-moderation" id="toc-time-lag-moderation" class="nav-link" data-scroll-target="#time-lag-moderation">Time-lag Moderation</a>
+  <ul>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results">Results</a></li>
+  </ul></li>
+  <li><a href="#time-lag-moderation-1" id="toc-time-lag-moderation-1" class="nav-link" data-scroll-target="#time-lag-moderation-1">Time-lag Moderation</a>
+  <ul>
+  <li><a href="#results-1" id="toc-results-1" class="nav-link" data-scroll-target="#results-1">Results</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#ri-clpm-4-ml-mam" id="toc-ri-clpm-4-ml-mam" class="nav-link" data-scroll-target="#ri-clpm-4-ml-mam">RI-CLPM 4-ML-MAM</a>
+  <ul>
+  <li><a href="#overall-results-1" id="toc-overall-results-1" class="nav-link" data-scroll-target="#overall-results-1">Overall Results</a>
+  <ul>
+  <li><a href="#funnel-plot-1" id="toc-funnel-plot-1" class="nav-link" data-scroll-target="#funnel-plot-1">Funnel Plot</a></li>
+  <li><a href="#catapillar-plot-1" id="toc-catapillar-plot-1" class="nav-link" data-scroll-target="#catapillar-plot-1">Catapillar Plot</a></li>
+  </ul></li>
+  <li><a href="#time-lag-moderation-2" id="toc-time-lag-moderation-2" class="nav-link" data-scroll-target="#time-lag-moderation-2">Time-lag Moderation</a>
+  <ul>
+  <li><a href="#results-2" id="toc-results-2" class="nav-link" data-scroll-target="#results-2">Results</a></li>
+  </ul></li>
+  <li><a href="#time-lag-moderation-3" id="toc-time-lag-moderation-3" class="nav-link" data-scroll-target="#time-lag-moderation-3">Time-lag Moderation</a>
+  <ul>
+  <li><a href="#results-3" id="toc-results-3" class="nav-link" data-scroll-target="#results-3">Results</a></li>
+  </ul></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#faq" id="toc-faq" class="nav-link" data-scroll-target="#faq">FAQ</a>
+  <ul>
+  <li><a href="#why-not-perform-meta-analytic-structural-equation-modeling" id="toc-why-not-perform-meta-analytic-structural-equation-modeling" class="nav-link" data-scroll-target="#why-not-perform-meta-analytic-structural-equation-modeling">Why not perform meta-analytic structural-equation modeling?</a>
+  <ul>
+  <li><a href="#missing-data" id="toc-missing-data" class="nav-link" data-scroll-target="#missing-data">Missing Data</a></li>
+  <li><a href="#publication-bias" id="toc-publication-bias" class="nav-link" data-scroll-target="#publication-bias">Publication Bias</a></li>
+  <li><a href="#why-3-step-approach-is-arguably-better." id="toc-why-3-step-approach-is-arguably-better." class="nav-link" data-scroll-target="#why-3-step-approach-is-arguably-better.">Why 3-step approach is arguably better.</a></li>
+  </ul></li>
+  <li><a href="#are-standard-errors-reliable" id="toc-are-standard-errors-reliable" class="nav-link" data-scroll-target="#are-standard-errors-reliable">Are standard errors reliable?</a>
+  <ul>
+  <li><a href="#how-does-this-compare-to-bühler" id="toc-how-does-this-compare-to-bühler" class="nav-link" data-scroll-target="#how-does-this-compare-to-bühler">How does this compare to Bühler?</a></li>
+  <li><a href="#the-core-caveat" id="toc-the-core-caveat" class="nav-link" data-scroll-target="#the-core-caveat">The core caveat</a></li>
+  <li><a href="#a-better-approach-becker-1992-delta-method" id="toc-a-better-approach-becker-1992-delta-method" class="nav-link" data-scroll-target="#a-better-approach-becker-1992-delta-method">A better approach: Becker (1992) delta method</a>
+  <ul>
+  <li><a href="#why-we-dont-use-it-for-now" id="toc-why-we-dont-use-it-for-now" class="nav-link" data-scroll-target="#why-we-dont-use-it-for-now">Why we don’t use it (for now)</a></li>
+  <li><a href="#a-possible-hybrid" id="toc-a-possible-hybrid" class="nav-link" data-scroll-target="#a-possible-hybrid">A possible hybrid</a></li>
+  </ul></li>
+  <li><a href="#why-this-is-probably-okay-for-now" id="toc-why-this-is-probably-okay-for-now" class="nav-link" data-scroll-target="#why-this-is-probably-okay-for-now">Why this is probably okay for now</a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+</div>
+<main class="content page-columns page-full column-body" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">CLPM Proof of Concept</h1>
+<p class="subtitle lead">An Internal Demonstration</p>
+</div>
+
+
+
+<div class="quarto-title-meta column-body">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Seungju Kim </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="main-objective" class="level1">
+<h1>Main Objective</h1>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>To articulate a 3-step meta-analytic estimation approach.</li>
+<li>To provide examples that serve as a proof of concept.</li>
+</ol>
+</div>
+</div>
+<section id="what-is-the-main-analytical-strategy" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-the-main-analytical-strategy">What is the main analytical strategy?</h2>
+<ol type="1">
+<li>We will estimate a meta-analytic CLPM, to pool <strong>classic</strong> cross-lagged effects.</li>
+<li>We will estimate a meta-analytic RI-CLPM, to pool <strong>within-person</strong> cross-lagged effects.</li>
+</ol>
+<p>For the purposes of this demonstration, we will be using data from this meta-analysis.</p>
+<blockquote class="blockquote">
+<p>Bühler, J. L., Scheling, L., Aebi, J. A., Lüdtke, O., &amp; Orth, U. (2026). Life satisfaction and domain satisfaction: A systematic review and meta-analysis of longitudinal studies. European Journal of Personality, 08902070261423578. https://doi.org/10.1177/08902070261423578</p>
+</blockquote>
+<section id="what-is-the-3-step-approach-and-who-created-it" class="level3">
+<h3 class="anchored" data-anchor-id="what-is-the-3-step-approach-and-who-created-it">What is the 3-Step Approach? And who created it?</h3>
+<p>A great question. An an equally great response: it’s <strong>new</strong> and created by <strong>me</strong>. Not entirely of course.</p>
+<p>But overall, our approach has not been done before, yet I believe it is defensible because they largely piece together top recommendations and existing approaches.</p>
+</section>
+<section id="step-1-create-the-correlationcovariance-matrix" class="level3">
+<h3 class="anchored" data-anchor-id="step-1-create-the-correlationcovariance-matrix">Step 1: Create the correlation/covariance matrix</h3>
+<p>In order to estimate a (RI-)CLPM model, we need to have either a correlation or covariance matrix.</p>
+<p>This will be fed into <code>lavaan</code> to estimate the CLPM model.</p>
+</section>
+<section id="step-2-we-will-estimate-the-clpm-model" class="level3">
+<h3 class="anchored" data-anchor-id="step-2-we-will-estimate-the-clpm-model">Step 2: We will estimate the CLPM model</h3>
+<p>Using the matrix provided, we will estimate the CLPM model <strong>locally</strong> in <code>lavaan</code> individually for each within-study pair (X-Y, X-Z).</p>
+</section>
+<section id="step-3-we-will-estimate-a-4-level-ml-meta-analytic-model" class="level3">
+<h3 class="anchored" data-anchor-id="step-3-we-will-estimate-a-4-level-ml-meta-analytic-model">Step 3: We will estimate a 4-level ML-Meta-Analytic Model</h3>
+<p>We will extract all CL effects of interest (so X-&gt;Y, or Y-&gt;X) into separate 4-level ML-MAMs.</p>
+<p>I unpack how each would work below.</p>
+</section>
+</section>
+</section>
+<section id="step-1.-creating-the-correlation-matrix" class="level1">
+<h1>Step 1. Creating the correlation matrix</h1>
+<p>To estimate any model in <code>lavaan</code>, we need a covariance or correlation matrix. Preference will be given to covariance, but correlation will be fine. All we need are <strong>standardized</strong> CL effects, which can be done with correlation matrix. For any combination of X and Y, we need all possible correlations.</p>
+<p>For 3 timepoints, we need 14 correlations.</p>
+<section id="conceptual-example" class="level3">
+<h3 class="anchored" data-anchor-id="conceptual-example">Conceptual Example</h3>
+<p><strong>A Classic CLPM with 3 Timepoints</strong></p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1"></a>CLPM <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb1-2"><a href="#cb1-2"></a><span class="st">  t2x + t2y ~ t1x + t1y</span></span>
+<span id="cb1-3"><a href="#cb1-3"></a><span class="st">  t3x + t3y ~ t2x + t2y</span></span>
+<span id="cb1-4"><a href="#cb1-4"></a></span>
+<span id="cb1-5"><a href="#cb1-5"></a><span class="st">  t1x ~~ t1y</span></span>
+<span id="cb1-6"><a href="#cb1-6"></a><span class="st">  t2x ~~ t2y</span></span>
+<span id="cb1-7"><a href="#cb1-7"></a><span class="st">  t3x ~~ t3y</span></span>
+<span id="cb1-8"><a href="#cb1-8"></a><span class="st">'</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Here we model the CLPM, with 3 timepoints. In lines 2-3, you can see the auto-regressive and cross-lagged effects modeled (where we take into account the outcome at baseline).</p>
+<p>We also specify covariance between predictors at each timepoint.</p>
+<p><strong>CLPM in <code>lavaan</code></strong></p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1"></a><span class="fu">sem</span>(</span>
+<span id="cb2-2"><a href="#cb2-2"></a>  <span class="at">model =</span> CLPM,</span>
+<span id="cb2-3"><a href="#cb2-3"></a>  <span class="at">data =</span> <span class="cn">NULL</span>,</span>
+<span id="cb2-4"><a href="#cb2-4"></a>  <span class="at">sample.cov =</span> studyid_001_cov,</span>
+<span id="cb2-5"><a href="#cb2-5"></a>  <span class="at">sample.nobs =</span> <span class="dv">300</span></span>
+<span id="cb2-6"><a href="#cb2-6"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>First, we should look at the 15 different correlations we need to create a correlation matrix.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>data[<span class="dv">21</span>, <span class="dv">24</span><span class="sc">:</span><span class="dv">38</span>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 15
+  rx1x2 rx1x3 rx1y1 rx1y2 rx1y3 rx2x3 rx2y1 rx2y2 rx2y3 rx3y1 rx3y2 rx3y3 ry1y2
+  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1  0.73  0.65  0.46   0.3  0.27  0.76   0.4  0.51  0.43  0.31  0.42   0.5  0.41
+# ℹ 2 more variables: ry1y3 &lt;dbl&gt;, ry2y3 &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p>Next, we need to convert these correlations into a matrix format.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>studyid_001_cov <span class="ot">&lt;-</span> <span class="fu">make_corr_mat</span>(data[<span class="dv">21</span>, <span class="dv">24</span><span class="sc">:</span><span class="dv">38</span>])</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>studyid_001_cov</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     t1x  t2x  t3x  t1y  t2y  t3y
+t1x 1.00 0.73 0.65 0.46 0.30 0.27
+t2x 0.73 1.00 0.76 0.40 0.51 0.43
+t3x 0.65 0.76 1.00 0.31 0.42 0.50
+t1y 0.46 0.40 0.31 1.00 0.41 0.33
+t2y 0.30 0.51 0.42 0.41 1.00 0.47
+t3y 0.27 0.43 0.50 0.33 0.47 1.00</code></pre>
+</div>
+</div>
+<p>This matrix will then be used by <code>lavaan</code> to estimate a CLPM.</p>
+</section>
+</section>
+<section id="step-2.-estimate-ri-clpm" class="level1 page-columns page-full">
+<h1>Step 2. Estimate (RI-)CLPM</h1>
+<p>This next part is pretty simple, we estimate the CLPM. Specifically, we need to estimate all possible order of lag effects.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Tip
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>An “order” refers to the degree of separation from one timepoint to another.<br>
+For example, consider a lag(1) effect: that’s simply T1X-&gt;T2Y, or T4Y-&gt;T5X.<br>
+A second order lag, lag(2), would be T1X-&gt;T3X, and T4Y-&gt;T6X.</p>
+<p>When we only have three timepoints, we would simply drop T2variables, as we cannot calculate at lag(2) effect for them.</p>
+</div>
+</div>
+<section id="clpm" class="level2">
+<h2 class="anchored" data-anchor-id="clpm">CLPM</h2>
+<p>Notice lines 2-3, which specify the lagged effects (both autoregressive and cross-lagged). Lines 5-7, specify we want to acknowledge that variables in the same timepoint likely have a relationship with one another, and thus we let them <strong>covary.</strong></p>
+<section id="lag1" class="level3">
+<h3 class="anchored" data-anchor-id="lag1">Lag(1)</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1"></a>CLPM <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb7-2"><a href="#cb7-2"></a><span class="st">  t2x + t2y ~ t1x + t1y</span></span>
+<span id="cb7-3"><a href="#cb7-3"></a><span class="st">  t3x + t3y ~ t2x + t2y</span></span>
+<span id="cb7-4"><a href="#cb7-4"></a></span>
+<span id="cb7-5"><a href="#cb7-5"></a><span class="st">  t1x ~~ t1y</span></span>
+<span id="cb7-6"><a href="#cb7-6"></a><span class="st">  t2x ~~ t2y</span></span>
+<span id="cb7-7"><a href="#cb7-7"></a><span class="st">  t3x ~~ t3y</span></span>
+<span id="cb7-8"><a href="#cb7-8"></a><span class="st">'</span></span>
+<span id="cb7-9"><a href="#cb7-9"></a></span>
+<span id="cb7-10"><a href="#cb7-10"></a>clpm_fit <span class="ot">&lt;-</span> <span class="fu">sem</span>(</span>
+<span id="cb7-11"><a href="#cb7-11"></a>  <span class="at">model =</span> CLPM, <span class="co"># we supply model specification above</span></span>
+<span id="cb7-12"><a href="#cb7-12"></a>  <span class="at">data =</span> <span class="cn">NULL</span>, </span>
+<span id="cb7-13"><a href="#cb7-13"></a>  <span class="at">sample.cov =</span> studyid_001_cov, <span class="co"># we tell lavaan the correlation matrix</span></span>
+<span id="cb7-14"><a href="#cb7-14"></a>  <span class="at">sample.nobs =</span> <span class="dv">300</span> <span class="co"># we need to tell lavaan the sample size</span></span>
+<span id="cb7-15"><a href="#cb7-15"></a>)</span>
+<span id="cb7-16"><a href="#cb7-16"></a></span>
+<span id="cb7-17"><a href="#cb7-17"></a><span class="fu">summary</span>(clpm_fit, <span class="at">fit.measures =</span> T, <span class="at">standardized =</span> T)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>lavaan 0.6-21 ended normally after 17 iterations
+
+  Estimator                                         ML
+  Optimization method                           NLMINB
+  Number of model parameters                        17
+
+  Number of observations                           300
+
+Model Test User Model:
+                                                      
+  Test statistic                                29.331
+  Degrees of freedom                                 4
+  P-value (Chi-square)                           0.000
+
+Model Test Baseline Model:
+
+  Test statistic                               837.953
+  Degrees of freedom                                15
+  P-value                                        0.000
+
+User Model versus Baseline Model:
+
+  Comparative Fit Index (CFI)                    0.969
+  Tucker-Lewis Index (TLI)                       0.885
+
+Loglikelihood and Information Criteria:
+
+  Loglikelihood user model (H0)              -2146.773
+  Loglikelihood unrestricted model (H1)      -2132.108
+                                                      
+  Akaike (AIC)                                4327.546
+  Bayesian (BIC)                              4390.511
+  Sample-size adjusted Bayesian (SABIC)       4336.597
+
+Root Mean Square Error of Approximation:
+
+  RMSEA                                          0.145
+  90 Percent confidence interval - lower         0.099
+  90 Percent confidence interval - upper         0.197
+  P-value H_0: RMSEA &lt;= 0.050                    0.001
+  P-value H_0: RMSEA &gt;= 0.080                    0.988
+
+Standardized Root Mean Square Residual:
+
+  SRMR                                           0.029
+
+Parameter Estimates:
+
+  Standard errors                             Standard
+  Information                                 Expected
+  Information saturated (h1) model          Structured
+
+Regressions:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  t2x ~                                                                 
+    t1x               0.693    0.044   15.672    0.000    0.693    0.693
+    t1y               0.081    0.044    1.843    0.065    0.081    0.081
+  t2y ~                                                                 
+    t1x               0.141    0.059    2.405    0.016    0.141    0.141
+    t1y               0.345    0.059    5.873    0.000    0.345    0.345
+  t3x ~                                                                 
+    t2x               0.738    0.044   16.939    0.000    0.738    0.738
+    t2y               0.044    0.044    1.006    0.315    0.044    0.044
+  t3y ~                                                                 
+    t2x               0.257    0.057    4.484    0.000    0.257    0.257
+    t2y               0.339    0.057    5.908    0.000    0.339    0.339
+
+Covariances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  t1x ~~                                                                
+    t1y               0.458    0.063    7.238    0.000    0.458    0.460
+ .t2x ~~                                                                
+   .t2y               0.268    0.039    6.948    0.000    0.268    0.438
+ .t3x ~~                                                                
+   .t3y               0.162    0.033    4.864    0.000    0.162    0.293
+
+Variances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+   .t2x               0.460    0.038   12.247    0.000    0.460    0.462
+   .t2y               0.813    0.066   12.247    0.000    0.813    0.816
+   .t3x               0.420    0.034   12.247    0.000    0.420    0.421
+   .t3y               0.728    0.059   12.247    0.000    0.728    0.730
+    t1x               0.997    0.081   12.247    0.000    0.997    1.000
+    t1y               0.997    0.081   12.247    0.000    0.997    1.000</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>You will notice</strong> standardized and unstandardized parameters are identical. That’s in part due to the fact that our covariance matrix is a correlation matrix (i.e., standardized already).</p>
+</div>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/clpm_1.png" class="img-fluid figure-img"></p>
+<figcaption><strong>Figure 1.</strong> CLPM</figcaption>
+</figure>
+</div>
+<p>We can also estimate a 2nd order lag effect (e.g., lag[2]).</p>
+</section>
+<section id="lag2" class="level3">
+<h3 class="anchored" data-anchor-id="lag2">Lag(2)</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1"></a>CLPM_lag2 <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb9-2"><a href="#cb9-2"></a><span class="st">  t3x + t3y ~ t1x + t1y</span></span>
+<span id="cb9-3"><a href="#cb9-3"></a></span>
+<span id="cb9-4"><a href="#cb9-4"></a><span class="st">  t1x ~~ t1y</span></span>
+<span id="cb9-5"><a href="#cb9-5"></a><span class="st">  t3x ~~ t3y</span></span>
+<span id="cb9-6"><a href="#cb9-6"></a><span class="st">'</span></span>
+<span id="cb9-7"><a href="#cb9-7"></a></span>
+<span id="cb9-8"><a href="#cb9-8"></a>clpm_lag2_fit <span class="ot">&lt;-</span> <span class="fu">sem</span>(</span>
+<span id="cb9-9"><a href="#cb9-9"></a>  <span class="at">model =</span> CLPM_lag2,</span>
+<span id="cb9-10"><a href="#cb9-10"></a>  <span class="at">data =</span> <span class="cn">NULL</span>,</span>
+<span id="cb9-11"><a href="#cb9-11"></a>  <span class="at">sample.cov =</span> studyid_001_cov,</span>
+<span id="cb9-12"><a href="#cb9-12"></a>  <span class="at">sample.nobs =</span> <span class="dv">300</span></span>
+<span id="cb9-13"><a href="#cb9-13"></a>)</span>
+<span id="cb9-14"><a href="#cb9-14"></a></span>
+<span id="cb9-15"><a href="#cb9-15"></a><span class="fu">summary</span>(clpm_lag2_fit, <span class="at">fit.measures =</span> T, <span class="at">standardized =</span> T)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>lavaan 0.6-21 ended normally after 17 iterations
+
+  Estimator                                         ML
+  Optimization method                           NLMINB
+  Number of model parameters                        10
+
+  Number of observations                           300
+
+Model Test User Model:
+                                                      
+  Test statistic                                 0.000
+  Degrees of freedom                                 0
+
+Model Test Baseline Model:
+
+  Test statistic                               345.615
+  Degrees of freedom                                 6
+  P-value                                        0.000
+
+User Model versus Baseline Model:
+
+  Comparative Fit Index (CFI)                    1.000
+  Tucker-Lewis Index (TLI)                       1.000
+
+Loglikelihood and Information Criteria:
+
+  Loglikelihood user model (H0)              -1527.916
+  Loglikelihood unrestricted model (H1)      -1527.916
+                                                      
+  Akaike (AIC)                                3075.831
+  Bayesian (BIC)                              3112.869
+  Sample-size adjusted Bayesian (SABIC)       3081.155
+
+Root Mean Square Error of Approximation:
+
+  RMSEA                                          0.000
+  90 Percent confidence interval - lower         0.000
+  90 Percent confidence interval - upper         0.000
+  P-value H_0: RMSEA &lt;= 0.050                       NA
+  P-value H_0: RMSEA &gt;= 0.080                       NA
+
+Standardized Root Mean Square Residual:
+
+  SRMR                                           0.000
+
+Parameter Estimates:
+
+  Standard errors                             Standard
+  Information                                 Expected
+  Information saturated (h1) model          Structured
+
+Regressions:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  t3x ~                                                                 
+    t1x               0.644    0.049   13.026    0.000    0.644    0.644
+    t1y               0.014    0.049    0.282    0.778    0.014    0.014
+  t3y ~                                                                 
+    t1x               0.150    0.061    2.467    0.014    0.150    0.150
+    t1y               0.261    0.061    4.296    0.000    0.261    0.261
+
+Covariances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  t1x ~~                                                                
+    t1y               0.458    0.063    7.238    0.000    0.458    0.460
+ .t3x ~~                                                                
+   .t3y               0.321    0.045    7.146    0.000    0.321    0.453
+
+Variances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+   .t3x               0.575    0.047   12.247    0.000    0.575    0.577
+   .t3y               0.870    0.071   12.247    0.000    0.870    0.873
+    t1x               0.997    0.081   12.247    0.000    0.997    1.000
+    t1y               0.997    0.081   12.247    0.000    0.997    1.000</code></pre>
+</div>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/clpm_lag2.png" class="img-fluid figure-img"></p>
+<figcaption><strong>Figure 2.</strong> CLPM with lag(2) effects</figcaption>
+</figure>
+</div>
+</section>
+</section>
+<section id="ri-clpm" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="ri-clpm">RI-CLPM</h2>
+<p>Now let’s do a within-person model.</p>
+<section id="lag1-1" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="lag1-1">Lag(1)</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1"></a>RICLPM <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb11-2"><a href="#cb11-2"></a><span class="st">  # Create between components (random intercepts)</span></span>
+<span id="cb11-3"><a href="#cb11-3"></a><span class="st">  RIx =~ 1*t1x + 1*t2x + 1*t3x </span></span>
+<span id="cb11-4"><a href="#cb11-4"></a><span class="st">  RIy =~ 1*t1y + 1*t2y + 1*t3y</span></span>
+<span id="cb11-5"><a href="#cb11-5"></a><span class="st">  </span></span>
+<span id="cb11-6"><a href="#cb11-6"></a><span class="st">  # Create within-person centered variables</span></span>
+<span id="cb11-7"><a href="#cb11-7"></a><span class="st">  wt1x =~ 1*t1x</span></span>
+<span id="cb11-8"><a href="#cb11-8"></a><span class="st">  wt2x =~ 1*t2x</span></span>
+<span id="cb11-9"><a href="#cb11-9"></a><span class="st">  wt3x =~ 1*t3x </span></span>
+<span id="cb11-10"><a href="#cb11-10"></a><span class="st">  wt1y =~ 1*t1y</span></span>
+<span id="cb11-11"><a href="#cb11-11"></a><span class="st">  wt2y =~ 1*t2y</span></span>
+<span id="cb11-12"><a href="#cb11-12"></a><span class="st">  wt3y =~ 1*t3y</span></span>
+<span id="cb11-13"><a href="#cb11-13"></a></span>
+<span id="cb11-14"><a href="#cb11-14"></a><span class="st">  # Estimate lagged effects between within-person centered variables</span></span>
+<span id="cb11-15"><a href="#cb11-15"></a><span class="st">  wt2x + wt2y ~ wt1x + wt1y</span></span>
+<span id="cb11-16"><a href="#cb11-16"></a><span class="st">  wt3x + wt3y ~ wt2x + wt2y</span></span>
+<span id="cb11-17"><a href="#cb11-17"></a></span>
+<span id="cb11-18"><a href="#cb11-18"></a><span class="st">  # Estimate covariance between within-person centered variables at first wave</span></span>
+<span id="cb11-19"><a href="#cb11-19"></a><span class="st">  wt1x ~~ wt1y # Covariance</span></span>
+<span id="cb11-20"><a href="#cb11-20"></a><span class="st">  </span></span>
+<span id="cb11-21"><a href="#cb11-21"></a><span class="st">  # Estimate covariances between residuals of within-person centered variables </span></span>
+<span id="cb11-22"><a href="#cb11-22"></a><span class="st">  # (i.e., innovations)</span></span>
+<span id="cb11-23"><a href="#cb11-23"></a><span class="st">  wt2x ~~ wt2y</span></span>
+<span id="cb11-24"><a href="#cb11-24"></a><span class="st">  wt3x ~~ wt3y</span></span>
+<span id="cb11-25"><a href="#cb11-25"></a><span class="st">  </span></span>
+<span id="cb11-26"><a href="#cb11-26"></a><span class="st">  # Estimate variance and covariance of random intercepts</span></span>
+<span id="cb11-27"><a href="#cb11-27"></a><span class="st">  RIx ~~ RIx</span></span>
+<span id="cb11-28"><a href="#cb11-28"></a><span class="st">  RIy ~~ RIy</span></span>
+<span id="cb11-29"><a href="#cb11-29"></a><span class="st">  RIx ~~ RIy</span></span>
+<span id="cb11-30"><a href="#cb11-30"></a></span>
+<span id="cb11-31"><a href="#cb11-31"></a><span class="st">  # Estimate (residual) variance of within-person centered variables</span></span>
+<span id="cb11-32"><a href="#cb11-32"></a><span class="st">  wt1x ~~ wt1x # Variances</span></span>
+<span id="cb11-33"><a href="#cb11-33"></a><span class="st">  wt1y ~~ wt1y </span></span>
+<span id="cb11-34"><a href="#cb11-34"></a><span class="st">  wt2x ~~ wt2x # Residual variances</span></span>
+<span id="cb11-35"><a href="#cb11-35"></a><span class="st">  wt2y ~~ wt2y </span></span>
+<span id="cb11-36"><a href="#cb11-36"></a><span class="st">  wt3x ~~ wt3x </span></span>
+<span id="cb11-37"><a href="#cb11-37"></a><span class="st">  wt3y ~~ wt3y </span></span>
+<span id="cb11-38"><a href="#cb11-38"></a><span class="st">'</span></span>
+<span id="cb11-39"><a href="#cb11-39"></a></span>
+<span id="cb11-40"><a href="#cb11-40"></a>RICLPM_lag1_fit <span class="ot">&lt;-</span> <span class="fu">lavaan</span>(RICLPM, </span>
+<span id="cb11-41"><a href="#cb11-41"></a>                          <span class="at">sample.cov =</span> studyid_001_cov,</span>
+<span id="cb11-42"><a href="#cb11-42"></a>                          <span class="at">sample.nobs =</span> <span class="dv">300</span></span>
+<span id="cb11-43"><a href="#cb11-43"></a>) </span>
+<span id="cb11-44"><a href="#cb11-44"></a></span>
+<span id="cb11-45"><a href="#cb11-45"></a><span class="fu">summary</span>(RICLPM_lag1_fit, <span class="at">fit.measures =</span> T, <span class="at">standardized =</span> T)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>lavaan 0.6-21 ended normally after 41 iterations
+
+  Estimator                                         ML
+  Optimization method                           NLMINB
+  Number of model parameters                        20
+
+  Number of observations                           300
+
+Model Test User Model:
+                                                      
+  Test statistic                                 0.238
+  Degrees of freedom                                 1
+  P-value (Chi-square)                           0.626
+
+Model Test Baseline Model:
+
+  Test statistic                               837.953
+  Degrees of freedom                                15
+  P-value                                        0.000
+
+User Model versus Baseline Model:
+
+  Comparative Fit Index (CFI)                    1.000
+  Tucker-Lewis Index (TLI)                       1.014
+
+Loglikelihood and Information Criteria:
+
+  Loglikelihood user model (H0)              -2132.227
+  Loglikelihood unrestricted model (H1)      -2132.108
+                                                      
+  Akaike (AIC)                                4304.453
+  Bayesian (BIC)                              4378.529
+  Sample-size adjusted Bayesian (SABIC)       4315.101
+
+Root Mean Square Error of Approximation:
+
+  RMSEA                                          0.000
+  90 Percent confidence interval - lower         0.000
+  90 Percent confidence interval - upper         0.120
+  P-value H_0: RMSEA &lt;= 0.050                    0.735
+  P-value H_0: RMSEA &gt;= 0.080                    0.154
+
+Standardized Root Mean Square Residual:
+
+  SRMR                                           0.006
+
+Parameter Estimates:
+
+  Standard errors                             Standard
+  Information                                 Expected
+  Information saturated (h1) model          Structured
+
+Latent Variables:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  RIx =~                                                                
+    t1x               1.000                               0.774    0.777
+    t2x               1.000                               0.774    0.776
+    t3x               1.000                               0.774    0.773
+  RIy =~                                                                
+    t1y               1.000                               0.466    0.468
+    t2y               1.000                               0.466    0.467
+    t3y               1.000                               0.466    0.466
+  wt1x =~                                                               
+    t1x               1.000                               0.627    0.629
+  wt2x =~                                                               
+    t2x               1.000                               0.630    0.631
+  wt3x =~                                                               
+    t3x               1.000                               0.635    0.634
+  wt1y =~                                                               
+    t1y               1.000                               0.880    0.884
+  wt2y =~                                                               
+    t2y               1.000                               0.883    0.884
+  wt3y =~                                                               
+    t3y               1.000                               0.885    0.885
+
+Regressions:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  wt2x ~                                                                
+    wt1x              0.224    0.153    1.466    0.143    0.223    0.223
+    wt1y              0.159    0.065    2.457    0.014    0.223    0.223
+  wt2y ~                                                                
+    wt1x              0.086    0.193    0.446    0.656    0.061    0.061
+    wt1y              0.218    0.106    2.043    0.041    0.217    0.217
+  wt3x ~                                                                
+    wt2x              0.294    0.132    2.220    0.026    0.292    0.292
+    wt2y              0.151    0.078    1.936    0.053    0.210    0.210
+  wt3y ~                                                                
+    wt2x              0.446    0.139    3.197    0.001    0.317    0.317
+    wt2y              0.156    0.101    1.542    0.123    0.156    0.156
+
+Covariances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  wt1x ~~                                                               
+    wt1y              0.237    0.078    3.038    0.002    0.429    0.429
+ .wt2x ~~                                                               
+   .wt2y              0.245    0.059    4.177    0.000    0.491    0.491
+ .wt3x ~~                                                               
+   .wt3y              0.189    0.037    5.143    0.000    0.412    0.412
+  RIx ~~                                                                
+    RIy               0.214    0.079    2.694    0.007    0.593    0.593
+
+Variances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+    RIx               0.599    0.091    6.552    0.000    1.000    1.000
+    RIy               0.218    0.099    2.206    0.027    1.000    1.000
+    wt1x              0.393    0.075    5.244    0.000    1.000    1.000
+    wt1y              0.775    0.115    6.735    0.000    1.000    1.000
+   .wt2x              0.341    0.061    5.556    0.000    0.858    0.858
+   .wt2y              0.731    0.087    8.413    0.000    0.938    0.938
+   .wt3x              0.325    0.039    8.352    0.000    0.806    0.806
+   .wt3y              0.644    0.067    9.655    0.000    0.823    0.823
+   .t1x               0.000                               0.000    0.000
+   .t2x               0.000                               0.000    0.000
+   .t3x               0.000                               0.000    0.000
+   .t1y               0.000                               0.000    0.000
+   .t2y               0.000                               0.000    0.000
+   .t3y               0.000                               0.000    0.000</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1"></a><span class="co"># plot_lavaan(RICLPM_lag1_fit)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="page-columns page-full">
+<div class="quarto-figure quarto-figure-center page-columns page-full">
+<figure class="figure page-columns page-full">
+<p class="page-columns page-full"><img src="figures/riclpm_lag1.png" class="img-fluid figure-img column-screen"></p>
+<figcaption><strong>Figure 3</strong>. RI-CLPM with lag(1)</figcaption>
+</figure>
+</div>
+</div>
+</section>
+<section id="lag2-1" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="lag2-1">Lag(2)</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1"></a>RICLPM_lag2 <span class="ot">&lt;-</span> <span class="st">'</span></span>
+<span id="cb14-2"><a href="#cb14-2"></a><span class="st">  # Create between components (random intercepts)</span></span>
+<span id="cb14-3"><a href="#cb14-3"></a><span class="st">  RIx =~ 1*t1x + 1*t2x + 1*t3x </span></span>
+<span id="cb14-4"><a href="#cb14-4"></a><span class="st">  RIy =~ 1*t1y + 1*t2y + 1*t3y</span></span>
+<span id="cb14-5"><a href="#cb14-5"></a><span class="st">  </span></span>
+<span id="cb14-6"><a href="#cb14-6"></a><span class="st">  # Create within-person centered variables</span></span>
+<span id="cb14-7"><a href="#cb14-7"></a><span class="st">  wt1x =~ 1*t1x</span></span>
+<span id="cb14-8"><a href="#cb14-8"></a><span class="st">  wt2x =~ 1*t2x</span></span>
+<span id="cb14-9"><a href="#cb14-9"></a><span class="st">  wt3x =~ 1*t3x </span></span>
+<span id="cb14-10"><a href="#cb14-10"></a><span class="st">  wt1y =~ 1*t1y</span></span>
+<span id="cb14-11"><a href="#cb14-11"></a><span class="st">  wt2y =~ 1*t2y</span></span>
+<span id="cb14-12"><a href="#cb14-12"></a><span class="st">  wt3y =~ 1*t3y</span></span>
+<span id="cb14-13"><a href="#cb14-13"></a><span class="st">  </span></span>
+<span id="cb14-14"><a href="#cb14-14"></a><span class="st">  </span></span>
+<span id="cb14-15"><a href="#cb14-15"></a><span class="st">  # Estimate lagged effects between within-person centered variables</span></span>
+<span id="cb14-16"><a href="#cb14-16"></a><span class="st">  wt3x + wt3y ~ wt1x + wt1y</span></span>
+<span id="cb14-17"><a href="#cb14-17"></a></span>
+<span id="cb14-18"><a href="#cb14-18"></a><span class="st">  # Estimate covariance between within-person centered variables at first wave</span></span>
+<span id="cb14-19"><a href="#cb14-19"></a><span class="st">  wt1x ~~ wt1y # Covariance</span></span>
+<span id="cb14-20"><a href="#cb14-20"></a><span class="st">  wt3x ~~ wt3y</span></span>
+<span id="cb14-21"><a href="#cb14-21"></a><span class="st">  </span></span>
+<span id="cb14-22"><a href="#cb14-22"></a><span class="st">  # Estimate variance and covariance of random intercepts</span></span>
+<span id="cb14-23"><a href="#cb14-23"></a><span class="st">  RIx ~~ RIx</span></span>
+<span id="cb14-24"><a href="#cb14-24"></a><span class="st">  RIy ~~ RIy</span></span>
+<span id="cb14-25"><a href="#cb14-25"></a><span class="st">  RIx ~~ RIy</span></span>
+<span id="cb14-26"><a href="#cb14-26"></a></span>
+<span id="cb14-27"><a href="#cb14-27"></a><span class="st">  # Estimate (residual) variance of within-person centered variables</span></span>
+<span id="cb14-28"><a href="#cb14-28"></a><span class="st">  wt1x ~~ wt1x # Variances</span></span>
+<span id="cb14-29"><a href="#cb14-29"></a><span class="st">  wt1y ~~ wt1y </span></span>
+<span id="cb14-30"><a href="#cb14-30"></a><span class="st">  wt3x ~~ wt3x </span></span>
+<span id="cb14-31"><a href="#cb14-31"></a><span class="st">  wt3y ~~ wt3y </span></span>
+<span id="cb14-32"><a href="#cb14-32"></a><span class="st">'</span></span>
+<span id="cb14-33"><a href="#cb14-33"></a></span>
+<span id="cb14-34"><a href="#cb14-34"></a>RICLPM_lag2_fit <span class="ot">&lt;-</span> <span class="fu">lavaan</span>(RICLPM_lag2, </span>
+<span id="cb14-35"><a href="#cb14-35"></a>                          <span class="at">sample.cov =</span> studyid_001_cov,</span>
+<span id="cb14-36"><a href="#cb14-36"></a>                          <span class="at">sample.nobs =</span> <span class="dv">300</span></span>
+<span id="cb14-37"><a href="#cb14-37"></a>) </span>
+<span id="cb14-38"><a href="#cb14-38"></a></span>
+<span id="cb14-39"><a href="#cb14-39"></a><span class="fu">summary</span>(RICLPM_lag2_fit, <span class="at">fit.measures =</span> T, <span class="at">standardized =</span> T)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>lavaan 0.6-21 ended normally after 27 iterations
+
+  Estimator                                         ML
+  Optimization method                           NLMINB
+  Number of model parameters                        13
+
+  Number of observations                           300
+
+Model Test User Model:
+                                                      
+  Test statistic                               256.478
+  Degrees of freedom                                 8
+  P-value (Chi-square)                           0.000
+
+Model Test Baseline Model:
+
+  Test statistic                               837.953
+  Degrees of freedom                                15
+  P-value                                        0.000
+
+User Model versus Baseline Model:
+
+  Comparative Fit Index (CFI)                    0.698
+  Tucker-Lewis Index (TLI)                       0.434
+
+Loglikelihood and Information Criteria:
+
+  Loglikelihood user model (H0)              -2260.347
+  Loglikelihood unrestricted model (H1)      -2132.108
+                                                      
+  Akaike (AIC)                                4546.694
+  Bayesian (BIC)                              4594.843
+  Sample-size adjusted Bayesian (SABIC)       4553.615
+
+Root Mean Square Error of Approximation:
+
+  RMSEA                                          0.322
+  90 Percent confidence interval - lower         0.289
+  90 Percent confidence interval - upper         0.356
+  P-value H_0: RMSEA &lt;= 0.050                    0.000
+  P-value H_0: RMSEA &gt;= 0.080                    1.000
+
+Standardized Root Mean Square Residual:
+
+  SRMR                                           0.518
+
+Parameter Estimates:
+
+  Standard errors                             Standard
+  Information                                 Expected
+  Information saturated (h1) model          Structured
+
+Latent Variables:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  RIx =~                                                                
+    t1x               1.000                               0.998    0.806
+    t2x               1.000                               0.998    1.000
+    t3x               1.000                               0.998    0.822
+  RIy =~                                                                
+    t1y               1.000                               0.998    0.677
+    t2y               1.000                               0.998    1.000
+    t3y               1.000                               0.998    0.697
+  wt1x =~                                                               
+    t1x               1.000                               0.734    0.592
+  wt2x =~                                                               
+    t2x               1.000                               0.000    0.000
+  wt3x =~                                                               
+    t3x               1.000                               0.692    0.569
+  wt1y =~                                                               
+    t1y               1.000                               1.084    0.736
+  wt2y =~                                                               
+    t2y               1.000                               0.000    0.000
+  wt3y =~                                                               
+    t3y               1.000                               1.028    0.717
+
+Regressions:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  wt3x ~                                                                
+    wt1x              0.335    0.055    6.137    0.000    0.355    0.355
+    wt1y             -0.077    0.037   -2.076    0.038   -0.120   -0.120
+  wt3y ~                                                                
+    wt1x             -0.111    0.078   -1.412    0.158   -0.079   -0.079
+    wt1y              0.407    0.053    7.665    0.000    0.429    0.429
+
+Covariances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+  wt1x ~~                                                               
+    wt1y              0.269    0.048    5.550    0.000    0.338    0.338
+ .wt3x ~~                                                               
+   .wt3y              0.177    0.037    4.819    0.000    0.290    0.290
+  RIx ~~                                                                
+    RIy               0.508    0.065    7.869    0.000    0.510    0.510
+
+Variances:
+                   Estimate  Std.Err  z-value  P(&gt;|z|)   Std.lv  Std.all
+    RIx               0.997    0.081   12.247    0.000    1.000    1.000
+    RIy               0.997    0.081   12.247    0.000    1.000    1.000
+    wt1x              0.538    0.044   12.247    0.000    1.000    1.000
+    wt1y              1.176    0.096   12.247    0.000    1.000    1.000
+   .wt3x              0.425    0.035   12.247    0.000    0.888    0.888
+   .wt3y              0.880    0.072   12.247    0.000    0.833    0.833
+   .t1x               0.000                               0.000    0.000
+   .t2x               0.000                               0.000    0.000
+   .t3x               0.000                               0.000    0.000
+   .t1y               0.000                               0.000    0.000
+   .t2y               0.000                               0.000    0.000
+   .t3y               0.000                               0.000    0.000
+    wt2x              0.000                                 NaN      NaN
+    wt2y              0.000                                 NaN      NaN</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1"></a><span class="co"># plot_lavaan(RICLPM_lag2_fit)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="page-columns page-full">
+<div class="quarto-figure quarto-figure-center page-columns page-full">
+<figure class="figure page-columns page-full">
+<p class="page-columns page-full"><img src="figures/riclpm_lag2.png" class="img-fluid figure-img column-screen"></p>
+<figcaption><strong>Figure 4</strong>. RI-CLPM with lag(2)</figcaption>
+</figure>
+</div>
+</div>
+</section>
+<section id="problem-1-how-will-we-handle-missing-data" class="level3">
+<h3 class="anchored" data-anchor-id="problem-1-how-will-we-handle-missing-data">Problem #1: How will we handle missing data?</h3>
+<p>When studies report correlation table, they are almost always use <strong>pairwise</strong> deletion. This is problematic, because sample sizes can vary from one timepoint to another, something <code>lavaan</code> or any statistical software is not able to take into account.</p>
+<div style="text-align: center;">
+<p><em>N</em><sub>T1</sub> = 300<br>
+<em>N</em><sub>T2</sub> = 100</p>
+</div>
+<p>For any correlation/covariance matrix, we need to tell <code>lavaan</code> the # of observations. You cannot tell <code>lavaan</code> the pairwise sample for one parameter, and a different one for another.</p>
+<section id="possible-solutions" class="level4">
+<h4 class="anchored" data-anchor-id="possible-solutions">Possible Solutions</h4>
+<ul>
+<li>Best case scenario
+<ul>
+<li>We have access to raw data</li>
+<li>We can estimate a CLPM like any other study using FIML.</li>
+<li>FILM pairwise correlation matrix is provided.</li>
+</ul></li>
+<li>2nd best scenario
+<ul>
+<li>Authors give us a FIML covariance/correlation matrix</li>
+<li>We can just tell <code>lavaan</code> the full sample size.</li>
+</ul></li>
+<li>Worst case scenario
+<ul>
+<li>use the smallest # of observations when estimating CLPM, to be conservative.</li>
+</ul></li>
+</ul>
+</section>
+</section>
+</section>
+<section id="stream-lined-workflow" class="level2">
+<h2 class="anchored" data-anchor-id="stream-lined-workflow">Stream-lined Workflow</h2>
+<p>Knowing that we can estimate the model, using a correlation matrix, we can now create an R-script workflow that will facilitate this process.</p>
+<p>Moreover, when the workflow detects an error or warning, we will force the generated CL values to be “CHECK-REQUIRED”, which will draw our attention to validating the findings. Otherwise, we will use generated parameters in the 4-ML-MAM.</p>
+<p><strong>1. Load &amp; filter data.</strong> Reads the Excel file and drops rows missing the minimum required correlations (rx1x2, rx1y1, rx1y2, rx2y1, rx2y2, ry1y2) or sample size.</p>
+<p><strong>2. Detect timepoints per row.</strong> For each row, checks whether the T3 correlations (rx1x3, rx2x3, ry1y3, etc.) are present. This determines which models can run.</p>
+<p><strong>3. Build the correlation matrix.</strong> Assembles either a 6×6 named matrix (3tp: t1x–t3x, t1y–t3y) or 4×4 (2tp: t1x–t2x, t1y–t2y) from the 15 r-columns. Runs a positive-definiteness check — non-PD matrices are skipped to prevent degenerate model estimates.</p>
+<p><strong>4. Fit models.</strong> For each row:</p>
+<ul>
+<li><em>3tp studies</em>: fits CLPM-lag1 (T1→T2 and T2→T3 in one model), CLPM-lag2 (T1→T3 only, using a 4×4 submatrix), RI-CLPM-lag1, and RI-CLPM-lag2.</li>
+<li><em>2tp studies</em>: fits CLPM-lag1 only. RI-CLPM is skipped — it’s statistically unidentified with only 2 timepoints.</li>
+</ul>
+<p>All fits are wrapped in error/warning handlers. If a model fails, the rows are still created but <code>yi</code> and <code>clvar</code> are set to <code>NA</code> with the error message stored in <code>flag_msg</code> so you can audit them later.</p>
+<p><strong>5. Extract CL effects.</strong> From each fitted model, pulls the specific cross-lagged parameters (e.g., <code>t2y ~ t1x</code> for x→y at T1T2) from <code>parameterEstimates()</code>. The effect estimate (<code>est</code>) becomes <code>yi</code>; <code>se²</code> becomes <code>clvar</code>.</p>
+<p><strong>6. Stack into long format.</strong> All extracted effects across all rows and models are row-bound into one tibble — one row per CL estimate. Assigns globally unique <code>esid</code> (per estimate) and <code>waveid</code> (per study × model × lag × wave combination).</p>
+<p><strong>7. Join source data.</strong> Left-joins all 39 original columns back by <code>studyid</code>, so every moderator variable is available without any extra steps.</p>
+<p><strong>8. Save outputs.</strong> Writes five CSVs: the full table plus subsets by model (CLPM / RI-CLPM) and direction (x→y / y→x), ready to pass directly into <code>rma.mv()</code>.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Important
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>To ensure validity, I would randomly test 10 models.</p>
+</div>
+</div>
+<section id="clpm-data" class="level3">
+<h3 class="anchored" data-anchor-id="clpm-data">CLPM Data</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(clpm_long) <span class="sc">%&gt;%</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  DT<span class="sc">::</span><span class="fu">datatable</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="datatables html-widget html-fill-item" id="htmlwidget-a0e121317e01a8d17e79" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-a0e121317e01a8d17e79">{"x":{"filter":"none","vertical":false,"data":[["1","2","3","4","5","6"],[1,2,3,4,5,6],[206,206,207,207,208,208],[30171,30171,30181,30181,30381,30381],["CLPM","CLPM","CLPM","CLPM","CLPM","CLPM"],["x_to_y","y_to_x","x_to_y","y_to_x","x_to_y","y_to_x"],[1,1,1,1,1,1],["T1T2","T1T2","T1T2","T1T2","T1T2","T1T2"],[0.09214979801288116,0.08090402882411216,0.1626984127039727,0.03918650792359121,0.231346229767065,0.2047637847085233],[0.00372000161535143,0.0031280071376606,0.0005555929631595781,0.000373264907303849,0.00128891780037738,0.00135432160859573],[0.06099181597027126,0.05592858962695735,0.02357101956130829,0.01932006488870699,0.03590150136661954,0.03680110879573788],[true,true,true,true,true,true],[false,false,false,false,false,false],[null,null,null,null,null,null],[171,171,861,861,636,636],[3017,3017,3018,3018,3038,3038],[0,0,0,0,0,0],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[0,0,0,0,0,0],["Lee &amp; Shin","Lee &amp; Shin","Duffy et al.","Duffy et al.","Unanue et al.","Unanue et al."],[2022,2022,2022,2022,2017,2017],[0,0,0,0,0,0],[30171,30171,30181,30181,30381,30381],["Study 2","Study 2",null,null,"Study 1","Study 1"],[1,1,1,1,1,1],[3,3,2,2,2,2],[1,1,1,1,1,1],[21.34,21.34,44.3,44.3,39.76,39.76],[57,57,77,77,53,53],["South Korea","South Korea","USA","USA","Chile","Chile"],[3,3,1,1,4,4],[2019,2019,2018,2018,2016,2016],[1,1,1,1,1,1],[4,4,4,4,4,4],[1,1,1,1,0,0],[171,171,861,861,636,636],[0.71,0.71,0.86,0.86,0.5600000000000001,0.5600000000000001],[null,null,null,null,null,null],[0.29,0.29,0.44,0.44,0.49,0.49],[0.27,0.27,0.47,0.47,0.46,0.46],[null,null,null,null,null,null],[null,null,null,null,null,null],[0.28,0.28,0.41,0.41,0.43,0.43],[0.3,0.3,0.49,0.49,0.52,0.52],[null,null,null,null,null,null],[null,null,null,null,null,null],[null,null,null,null,null,null],[null,null,null,null,null,null],[0.64,0.64,0.77,0.77,0.58,0.58],[null,null,null,null,null,null],[null,null,null,null,null,null],[0.29,0.29,0.25,0.25,0.17,0.17]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th> <\/th>\n      <th>esid<\/th>\n      <th>waveid<\/th>\n      <th>studyid<\/th>\n      <th>model<\/th>\n      <th>direction<\/th>\n      <th>lag<\/th>\n      <th>wave<\/th>\n      <th>yi<\/th>\n      <th>clvar<\/th>\n      <th>se<\/th>\n      <th>converged<\/th>\n      <th>warning_flag<\/th>\n      <th>flag_msg<\/th>\n      <th>N.x<\/th>\n      <th>Article ID<\/th>\n      <th>More than two assessments<\/th>\n      <th>Unique article<\/th>\n      <th>Unique sample<\/th>\n      <th>AuxVar<\/th>\n      <th>ES obtained<\/th>\n      <th>Authors<\/th>\n      <th>Publication year<\/th>\n      <th>Exclusion criteria<\/th>\n      <th>Sample or subsample ID<\/th>\n      <th>Subsample<\/th>\n      <th>Publication type<\/th>\n      <th>Sample type<\/th>\n      <th>Intervention<\/th>\n      <th>Age<\/th>\n      <th>Female<\/th>\n      <th>Country<\/th>\n      <th>Ethnicity<\/th>\n      <th>Year of Time 1 assessment<\/th>\n      <th>Satisfaction Measure (SM) 1<\/th>\n      <th>Satisfaction Measure (SM) 2<\/th>\n      <th>Multi-item measure<\/th>\n      <th>N.y<\/th>\n      <th>rx1x2<\/th>\n      <th>rx1x3<\/th>\n      <th>rx1y1<\/th>\n      <th>rx1y2<\/th>\n      <th>rx1y3<\/th>\n      <th>rx2x3<\/th>\n      <th>rx2y1<\/th>\n      <th>rx2y2<\/th>\n      <th>rx2y3<\/th>\n      <th>rx3y1<\/th>\n      <th>rx3y2<\/th>\n      <th>rx3y3<\/th>\n      <th>ry1y2<\/th>\n      <th>ry1y3<\/th>\n      <th>ry2y3<\/th>\n      <th>Time lag<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"columnDefs":[{"className":"dt-right","targets":[1,2,3,6,8,9,10,14,15,16,17,18,19,20,22,23,24,26,27,28,29,30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53]},{"orderable":false,"targets":0},{"name":" ","targets":0},{"name":"esid","targets":1},{"name":"waveid","targets":2},{"name":"studyid","targets":3},{"name":"model","targets":4},{"name":"direction","targets":5},{"name":"lag","targets":6},{"name":"wave","targets":7},{"name":"yi","targets":8},{"name":"clvar","targets":9},{"name":"se","targets":10},{"name":"converged","targets":11},{"name":"warning_flag","targets":12},{"name":"flag_msg","targets":13},{"name":"N.x","targets":14},{"name":"Article ID","targets":15},{"name":"More than two assessments","targets":16},{"name":"Unique article","targets":17},{"name":"Unique sample","targets":18},{"name":"AuxVar","targets":19},{"name":"ES obtained","targets":20},{"name":"Authors","targets":21},{"name":"Publication year","targets":22},{"name":"Exclusion criteria","targets":23},{"name":"Sample or subsample ID","targets":24},{"name":"Subsample","targets":25},{"name":"Publication type","targets":26},{"name":"Sample type","targets":27},{"name":"Intervention","targets":28},{"name":"Age","targets":29},{"name":"Female","targets":30},{"name":"Country","targets":31},{"name":"Ethnicity","targets":32},{"name":"Year of Time 1 assessment","targets":33},{"name":"Satisfaction Measure (SM) 1","targets":34},{"name":"Satisfaction Measure (SM) 2","targets":35},{"name":"Multi-item measure","targets":36},{"name":"N.y","targets":37},{"name":"rx1x2","targets":38},{"name":"rx1x3","targets":39},{"name":"rx1y1","targets":40},{"name":"rx1y2","targets":41},{"name":"rx1y3","targets":42},{"name":"rx2x3","targets":43},{"name":"rx2y1","targets":44},{"name":"rx2y2","targets":45},{"name":"rx2y3","targets":46},{"name":"rx3y1","targets":47},{"name":"rx3y2","targets":48},{"name":"rx3y3","targets":49},{"name":"ry1y2","targets":50},{"name":"ry1y3","targets":51},{"name":"ry2y3","targets":52},{"name":"Time lag","targets":53}],"order":[],"autoWidth":false,"orderClasses":false},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+<section id="ri-clpm-data" class="level3">
+<h3 class="anchored" data-anchor-id="ri-clpm-data">RI-CLPM Data</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(riclpm_long) <span class="sc">%&gt;%</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  DT<span class="sc">::</span><span class="fu">datatable</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="datatables html-widget html-fill-item" id="htmlwidget-56d4f9a771c6b44c4eda" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-56d4f9a771c6b44c4eda">{"x":{"filter":"none","vertical":false,"data":[["1","2","3","4","5","6"],[21,22,23,24,25,26],[216,216,217,217,218,218],[31251,31251,31251,31251,31251,31251],["RICLPM","RICLPM","RICLPM","RICLPM","RICLPM","RICLPM"],["x_to_y","y_to_x","x_to_y","y_to_x","x_to_y","y_to_x"],[1,1,1,1,2,2],["T1T2","T1T2","T2T3","T2T3","T1T3","T1T3"],[0.12858432500906,0.05521729280431281,-0.02661266335705684,-0.03690556314823471,-0.08483403772507724,0.03641688627475099],[0.00938319695918317,0.01396217083558821,0.010694527090993,0.0126049682929512,0.01100935350002897,0.0097392333054808],[0.09686690332194572,0.1181616301325782,0.1034143466400722,0.1122718499578198,0.1049254664036761,0.09868755395428952],[true,true,true,true,true,true],[true,true,true,true,false,false],["lavaan-&gt;lav_object_post_check():  \n   some estimated lv variances are negative","lavaan-&gt;lav_object_post_check():  \n   some estimated lv variances are negative","lavaan-&gt;lav_object_post_check():  \n   some estimated lv variances are negative","lavaan-&gt;lav_object_post_check():  \n   some estimated lv variances are negative",null,null],[188,188,188,188,188,188],[3125,3125,3125,3125,3125,3125],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[0,0,0,0,0,0],["Kramer et al.","Kramer et al.","Kramer et al.","Kramer et al.","Kramer et al.","Kramer et al."],[2019,2019,2019,2019,2019,2019],[0,0,0,0,0,0],[31251,31251,31251,31251,31251,31251],["fathers","fathers","fathers","fathers","fathers","fathers"],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[34.92,34.92,34.92,34.92,34.92,34.92],[0,0,0,0,0,0],["South Korea","South Korea","South Korea","South Korea","South Korea","South Korea"],[3,3,3,3,3,3],[2012,2012,2012,2012,2012,2012],[1,1,1,1,1,1],[4,4,4,4,4,4],[0,0,0,0,0,0],[188,188,188,188,188,188],[0.4,0.4,0.4,0.4,0.4,0.4],[0.11,0.11,0.11,0.11,0.11,0.11],[0.32,0.32,0.32,0.32,0.32,0.32],[0.27,0.27,0.27,0.27,0.27,0.27],[0.15,0.15,0.15,0.15,0.15,0.15],[0.36,0.36,0.36,0.36,0.36,0.36],[0.26,0.26,0.26,0.26,0.26,0.26],[0.46,0.46,0.46,0.46,0.46,0.46],[0.16,0.16,0.16,0.16,0.16,0.16],[0.19,0.19,0.19,0.19,0.19,0.19],[0.25,0.25,0.25,0.25,0.25,0.25],[0.41,0.41,0.41,0.41,0.41,0.41],[0.25,0.25,0.25,0.25,0.25,0.25],[0.27,0.27,0.27,0.27,0.27,0.27],[0.38,0.38,0.38,0.38,0.38,0.38],[1,1,1,1,1,1]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th> <\/th>\n      <th>esid<\/th>\n      <th>waveid<\/th>\n      <th>studyid<\/th>\n      <th>model<\/th>\n      <th>direction<\/th>\n      <th>lag<\/th>\n      <th>wave<\/th>\n      <th>yi<\/th>\n      <th>clvar<\/th>\n      <th>se<\/th>\n      <th>converged<\/th>\n      <th>warning_flag<\/th>\n      <th>flag_msg<\/th>\n      <th>N.x<\/th>\n      <th>Article ID<\/th>\n      <th>More than two assessments<\/th>\n      <th>Unique article<\/th>\n      <th>Unique sample<\/th>\n      <th>AuxVar<\/th>\n      <th>ES obtained<\/th>\n      <th>Authors<\/th>\n      <th>Publication year<\/th>\n      <th>Exclusion criteria<\/th>\n      <th>Sample or subsample ID<\/th>\n      <th>Subsample<\/th>\n      <th>Publication type<\/th>\n      <th>Sample type<\/th>\n      <th>Intervention<\/th>\n      <th>Age<\/th>\n      <th>Female<\/th>\n      <th>Country<\/th>\n      <th>Ethnicity<\/th>\n      <th>Year of Time 1 assessment<\/th>\n      <th>Satisfaction Measure (SM) 1<\/th>\n      <th>Satisfaction Measure (SM) 2<\/th>\n      <th>Multi-item measure<\/th>\n      <th>N.y<\/th>\n      <th>rx1x2<\/th>\n      <th>rx1x3<\/th>\n      <th>rx1y1<\/th>\n      <th>rx1y2<\/th>\n      <th>rx1y3<\/th>\n      <th>rx2x3<\/th>\n      <th>rx2y1<\/th>\n      <th>rx2y2<\/th>\n      <th>rx2y3<\/th>\n      <th>rx3y1<\/th>\n      <th>rx3y2<\/th>\n      <th>rx3y3<\/th>\n      <th>ry1y2<\/th>\n      <th>ry1y3<\/th>\n      <th>ry2y3<\/th>\n      <th>Time lag<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"columnDefs":[{"className":"dt-right","targets":[1,2,3,6,8,9,10,14,15,16,17,18,19,20,22,23,24,26,27,28,29,30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53]},{"orderable":false,"targets":0},{"name":" ","targets":0},{"name":"esid","targets":1},{"name":"waveid","targets":2},{"name":"studyid","targets":3},{"name":"model","targets":4},{"name":"direction","targets":5},{"name":"lag","targets":6},{"name":"wave","targets":7},{"name":"yi","targets":8},{"name":"clvar","targets":9},{"name":"se","targets":10},{"name":"converged","targets":11},{"name":"warning_flag","targets":12},{"name":"flag_msg","targets":13},{"name":"N.x","targets":14},{"name":"Article ID","targets":15},{"name":"More than two assessments","targets":16},{"name":"Unique article","targets":17},{"name":"Unique sample","targets":18},{"name":"AuxVar","targets":19},{"name":"ES obtained","targets":20},{"name":"Authors","targets":21},{"name":"Publication year","targets":22},{"name":"Exclusion criteria","targets":23},{"name":"Sample or subsample ID","targets":24},{"name":"Subsample","targets":25},{"name":"Publication type","targets":26},{"name":"Sample type","targets":27},{"name":"Intervention","targets":28},{"name":"Age","targets":29},{"name":"Female","targets":30},{"name":"Country","targets":31},{"name":"Ethnicity","targets":32},{"name":"Year of Time 1 assessment","targets":33},{"name":"Satisfaction Measure (SM) 1","targets":34},{"name":"Satisfaction Measure (SM) 2","targets":35},{"name":"Multi-item measure","targets":36},{"name":"N.y","targets":37},{"name":"rx1x2","targets":38},{"name":"rx1x3","targets":39},{"name":"rx1y1","targets":40},{"name":"rx1y2","targets":41},{"name":"rx1y3","targets":42},{"name":"rx2x3","targets":43},{"name":"rx2y1","targets":44},{"name":"rx2y2","targets":45},{"name":"rx2y3","targets":46},{"name":"rx3y1","targets":47},{"name":"rx3y2","targets":48},{"name":"rx3y3","targets":49},{"name":"ry1y2","targets":50},{"name":"ry1y3","targets":51},{"name":"ry2y3","targets":52},{"name":"Time lag","targets":53}],"order":[],"autoWidth":false,"orderClasses":false},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+</section>
+</section>
+<section id="step-3.-estimating-a-4-ml-meta-analytic-model" class="level1">
+<h1>Step 3. Estimating a 4-ML Meta-Analytic Model</h1>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In the final step, we simply extract the CL effects of interest, and then insert them into a 4-ML meta-analytic model.</p>
+</div>
+</div>
+<section id="clpm-4-ml-mam" class="level2">
+<h2 class="anchored" data-anchor-id="clpm-4-ml-mam">CLPM 4-ML-MAM</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>overallCL <span class="ot">&lt;-</span> <span class="fu">rma.mv</span>(</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">yi     =</span> yi,</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">V      =</span> clvar,</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">random =</span> <span class="fu">list</span>(<span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> esid, </span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> waveid, </span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> studyid),</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">tdist  =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> clpm_long <span class="sc">|&gt;</span> <span class="fu">filter</span>(direction <span class="sc">==</span> <span class="st">"x_to_y"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>           <span class="fu">select</span>(yi, clvar, esid, waveid, studyid)</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(overallCL, <span class="fu">here</span>(<span class="st">"clpm_test/model_output/clpm_mlm.Rds"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<section id="overall-results" class="level3">
+<h3 class="anchored" data-anchor-id="overall-results">Overall Results</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>overallCL <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"clpm_test/model_output/clpm_mlm.Rds"</span>))</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(overallCL)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Multivariate Meta-Analysis Model (k = 840; method: REML)
+
+    logLik    Deviance         AIC         BIC        AICc   
+ 1246.2482  -2492.4964  -2484.4964  -2465.5676  -2484.4484   
+
+Variance Components:
+
+            estim    sqrt  nlvls  fixed   factor 
+sigma^2.1  0.0018  0.0421    840     no     esid 
+sigma^2.2  0.0000  0.0040    171     no   waveid 
+sigma^2.3  0.0043  0.0655     95     no  studyid 
+
+Test for Heterogeneity:
+Q(df = 839) = 14059.8683, p-val &lt; .0001
+
+Model Results:
+
+estimate      se     tval   df    pval   ci.lb   ci.ub      
+  0.1075  0.0083  13.0109  839  &lt;.0001  0.0913  0.1238  *** 
+
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
+</div>
+</div>
+<section id="funnel-plot" class="level4">
+<h4 class="anchored" data-anchor-id="funnel-plot">Funnel Plot</h4>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">funnel</span>(overallCL,  <span class="at">yaxis=</span><span class="st">"vinv"</span>, <span class="at">xlab =</span> <span class="st">"Effect size"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4mlm_clpm_test_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="catapillar-plot" class="level4">
+<h4 class="anchored" data-anchor-id="catapillar-plot">Catapillar Plot</h4>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="do">### pull effect sizes and variances from the model object</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>yi <span class="ot">&lt;-</span> overallCL<span class="sc">$</span>yi</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>vi <span class="ot">&lt;-</span> overallCL<span class="sc">$</span>vi</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>k  <span class="ot">&lt;-</span> overallCL<span class="sc">$</span>k       <span class="co"># number of effect sizes</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="do">### order by effect size magnitude (largest to smallest, top to bottom)</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>order_idx <span class="ot">&lt;-</span> <span class="fu">order</span>(yi, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>yi_ord <span class="ot">&lt;-</span> yi[order_idx]</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a><span class="do">### set up plot margins/limits dynamically based on k</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>ylim_bottom <span class="ot">&lt;-</span> <span class="sc">-</span><span class="dv">8</span></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>ylim_top    <span class="ot">&lt;-</span> k <span class="sc">+</span> <span class="dv">4</span></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a><span class="do">### create the caterpillar plot</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a><span class="fu">forest</span>(yi, vi,</span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>       <span class="at">header   =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>       <span class="at">xlim     =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">2.5</span>, <span class="fl">3.5</span>),        <span class="co"># adjust based on your effect size range</span></span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a>       <span class="at">ylim     =</span> <span class="fu">c</span>(ylim_bottom, ylim_top),</span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a>       <span class="at">order    =</span> <span class="st">"obs"</span>,               <span class="co"># order by size of yi</span></span>
+<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a>       <span class="at">slab     =</span> <span class="cn">NA</span>, <span class="at">annotate =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb23-21"><a href="#cb23-21" aria-hidden="true" tabindex="-1"></a>       <span class="at">efac     =</span> <span class="dv">0</span>,</span>
+<span id="cb23-22"><a href="#cb23-22" aria-hidden="true" tabindex="-1"></a>       <span class="at">pch      =</span> <span class="dv">19</span>,</span>
+<span id="cb23-23"><a href="#cb23-23" aria-hidden="true" tabindex="-1"></a>       <span class="at">col      =</span> <span class="st">"gray40"</span>,</span>
+<span id="cb23-24"><a href="#cb23-24" aria-hidden="true" tabindex="-1"></a>       <span class="at">psize    =</span> <span class="fl">1.2</span>,                 <span class="co"># smaller than example since k is larger</span></span>
+<span id="cb23-25"><a href="#cb23-25" aria-hidden="true" tabindex="-1"></a>       <span class="at">cex.lab  =</span> <span class="dv">1</span>, <span class="at">cex.axis =</span> <span class="dv">1</span>,</span>
+<span id="cb23-26"><a href="#cb23-26" aria-hidden="true" tabindex="-1"></a>       <span class="at">lty      =</span> <span class="fu">c</span>(<span class="st">"solid"</span>, <span class="st">"blank"</span>))</span>
+<span id="cb23-27"><a href="#cb23-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-28"><a href="#cb23-28" aria-hidden="true" tabindex="-1"></a><span class="do">### overlay points for clarity</span></span>
+<span id="cb23-29"><a href="#cb23-29" aria-hidden="true" tabindex="-1"></a><span class="fu">points</span>(<span class="fu">sort</span>(yi), k<span class="sc">:</span><span class="dv">1</span>, <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">cex =</span> <span class="fl">0.4</span>)</span>
+<span id="cb23-30"><a href="#cb23-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-31"><a href="#cb23-31" aria-hidden="true" tabindex="-1"></a><span class="do">### add the pooled estimate as a summary polygon at the bottom</span></span>
+<span id="cb23-32"><a href="#cb23-32" aria-hidden="true" tabindex="-1"></a><span class="fu">addpoly</span>(overallCL, <span class="at">mlab =</span> <span class="st">""</span>, <span class="at">cex =</span> <span class="dv">1</span>)</span>
+<span id="cb23-33"><a href="#cb23-33" aria-hidden="true" tabindex="-1"></a><span class="fu">text</span>(<span class="sc">-</span><span class="fl">2.5</span>, <span class="sc">-</span><span class="dv">2</span>, <span class="st">"Overall Model"</span>, <span class="at">pos =</span> <span class="dv">4</span>, <span class="at">offset =</span> <span class="dv">0</span>, <span class="at">cex =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4mlm_clpm_test_files/figure-html/unnamed-chunk-20-1.png" class="img-fluid figure-img" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>What did we find here?</strong><br>
+Overall, we find a moderate cross-lagged effect from <code>life satisfaction</code> on <code>domain satisfaction</code>.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="time-lag-moderation" class="level3">
+<h3 class="anchored" data-anchor-id="time-lag-moderation">Time-lag Moderation</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>modCLPM <span class="ot">&lt;-</span> <span class="fu">rma.mv</span>(</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">yi     =</span> yi,</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">V      =</span> clvar,</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">mods   =</span> <span class="sc">~</span> <span class="st">`</span><span class="at">Time lag</span><span class="st">`</span>,</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">random =</span> <span class="fu">list</span>(<span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> esid, </span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> waveid, </span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> studyid),</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">tdist  =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> clpm_long <span class="sc">|&gt;</span> <span class="fu">filter</span>(direction <span class="sc">==</span> <span class="st">"x_to_y"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>           <span class="fu">select</span>(yi, clvar, esid, waveid, studyid, <span class="st">`</span><span class="at">Time lag</span><span class="st">`</span>)</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(modCLPM, <span class="fu">here</span>(<span class="st">"clpm_test/model_output/modCLPM_mlm.Rds"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<section id="results" class="level4">
+<h4 class="anchored" data-anchor-id="results">Results</h4>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>modCLPM <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"clpm_test/model_output/modCLPM_mlm.Rds"</span>))</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(modCLPM)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Multivariate Meta-Analysis Model (k = 840; method: REML)
+
+    logLik    Deviance         AIC         BIC        AICc   
+ 1246.1884  -2492.3767  -2482.3767  -2458.7217  -2482.3046   
+
+Variance Components:
+
+            estim    sqrt  nlvls  fixed   factor 
+sigma^2.1  0.0018  0.0421    840     no     esid 
+sigma^2.2  0.0000  0.0040    171     no   waveid 
+sigma^2.3  0.0043  0.0655     95     no  studyid 
+
+Test for Residual Heterogeneity:
+QE(df = 838) = 14035.7711, p-val &lt; .0001
+
+Test of Moderators (coefficient 2):
+F(df1 = 1, df2 = 838) = 0.9932, p-val = 0.3192
+
+Model Results:
+
+            estimate      se     tval   df    pval    ci.lb   ci.ub      
+intrcpt       0.1151  0.0112  10.2867  838  &lt;.0001   0.0931  0.1370  *** 
+`Time lag`   -0.0042  0.0042  -0.9966  838  0.3192  -0.0125  0.0041      
+
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="time-lag-moderation-1" class="level3">
+<h3 class="anchored" data-anchor-id="time-lag-moderation-1">Time-lag Moderation</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>clpm_long_x_to_y <span class="ot">&lt;-</span> clpm_long <span class="sc">|&gt;</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(direction <span class="sc">==</span> <span class="st">"x_to_y"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">time_lag =</span> <span class="st">`</span><span class="at">Time lag</span><span class="st">`</span>) <span class="sc">|&gt;</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">time_lag_sq =</span> time_lag<span class="sc">^</span><span class="dv">2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(yi, clvar, esid, waveid, studyid, time_lag, time_lag_sq)</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>modCLPM_quad <span class="ot">&lt;-</span> <span class="fu">rma.mv</span>(</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">yi     =</span> yi,</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">V      =</span> clvar,</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">mods   =</span> <span class="sc">~</span> time_lag <span class="sc">+</span> time_lag_sq,</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">random =</span> <span class="fu">list</span>(<span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> esid, </span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> waveid, </span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> studyid),</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">tdist  =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">data   =</span> clpm_long_x_to_y</span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(modCLPM_quad, <span class="fu">here</span>(<span class="st">"clpm_test/model_output/modCLPM_quad_mlm.Rds"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<section id="results-1" class="level4">
+<h4 class="anchored" data-anchor-id="results-1">Results</h4>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>modCLPM_quad <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"clpm_test/model_output/modCLPM_quad_mlm.Rds"</span>))</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(modCLPM_quad)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Multivariate Meta-Analysis Model (k = 840; method: REML)
+
+    logLik    Deviance         AIC         BIC        AICc   
+ 1245.9023  -2491.8046  -2479.8046  -2451.4257  -2479.7034   
+
+Variance Components:
+
+            estim    sqrt  nlvls  fixed   factor 
+sigma^2.1  0.0018  0.0421    840     no     esid 
+sigma^2.2  0.0000  0.0040    171     no   waveid 
+sigma^2.3  0.0043  0.0660     95     no  studyid 
+
+Test for Residual Heterogeneity:
+QE(df = 837) = 13973.3129, p-val &lt; .0001
+
+Test of Moderators (coefficients 2:3):
+F(df1 = 2, df2 = 837) = 0.9011, p-val = 0.4065
+
+Model Results:
+
+             estimate      se     tval   df    pval    ci.lb   ci.ub      
+intrcpt        0.1064  0.0148   7.2122  837  &lt;.0001   0.0775  0.1354  *** 
+time_lag       0.0064  0.0125   0.5147  837  0.6069  -0.0181  0.0309      
+time_lag_sq   -0.0015  0.0016  -0.9046  837  0.3659  -0.0047  0.0017      
+
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
+</div>
+</div>
+</section>
+</section>
+</section>
+<section id="ri-clpm-4-ml-mam" class="level2">
+<h2 class="anchored" data-anchor-id="ri-clpm-4-ml-mam">RI-CLPM 4-ML-MAM</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>riclpmCL <span class="ot">&lt;-</span> <span class="fu">rma.mv</span>(</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">yi     =</span> yi,</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">V      =</span> clvar,</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">random =</span> <span class="fu">list</span>(<span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> esid, </span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> waveid, </span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> studyid),</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">tdist  =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> riclpm_long <span class="sc">|&gt;</span> <span class="fu">filter</span>(direction <span class="sc">==</span> <span class="st">"x_to_y"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>           <span class="fu">select</span>(yi, clvar, esid, waveid, studyid)</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(riclpmCL, <span class="fu">here</span>(<span class="st">"clpm_test/model_output/riclpm_mlm.Rds"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<section id="overall-results-1" class="level3">
+<h3 class="anchored" data-anchor-id="overall-results-1">Overall Results</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>riclpmCL <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"clpm_test/model_output/riclpm_mlm.Rds"</span>))</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(riclpmCL)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Multivariate Meta-Analysis Model (k = 717; method: REML)
+
+    logLik    Deviance         AIC         BIC        AICc   
+  699.7371  -1399.4743  -1391.4743  -1373.1796  -1391.4180   
+
+Variance Components:
+
+            estim    sqrt  nlvls  fixed   factor 
+sigma^2.1  0.0030  0.0544    717     no     esid 
+sigma^2.2  0.0128  0.1133    114     no   waveid 
+sigma^2.3  0.0000  0.0000     38     no  studyid 
+
+Test for Heterogeneity:
+Q(df = 716) = 5340.3926, p-val &lt; .0001
+
+Model Results:
+
+estimate      se    tval   df    pval   ci.lb   ci.ub    
+  0.0292  0.0124  2.3484  716  0.0191  0.0048  0.0536  * 
+
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
+</div>
+</div>
+<section id="funnel-plot-1" class="level4">
+<h4 class="anchored" data-anchor-id="funnel-plot-1">Funnel Plot</h4>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">funnel</span>(riclpmCL,  <span class="at">yaxis=</span><span class="st">"vinv"</span>, <span class="at">xlab =</span> <span class="st">"Effect size"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4mlm_clpm_test_files/figure-html/unnamed-chunk-27-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="catapillar-plot-1" class="level4">
+<h4 class="anchored" data-anchor-id="catapillar-plot-1">Catapillar Plot</h4>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="do">### pull effect sizes and variances from the model object</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>yi <span class="ot">&lt;-</span> riclpmCL<span class="sc">$</span>yi</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>vi <span class="ot">&lt;-</span> riclpmCL<span class="sc">$</span>vi</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>k  <span class="ot">&lt;-</span> riclpmCL<span class="sc">$</span>k       <span class="co"># number of effect sizes</span></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a><span class="do">### order by effect size magnitude (largest to smallest, top to bottom)</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>order_idx <span class="ot">&lt;-</span> <span class="fu">order</span>(yi, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>yi_ord <span class="ot">&lt;-</span> yi[order_idx]</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a><span class="do">### set up plot margins/limits dynamically based on k</span></span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>ylim_bottom <span class="ot">&lt;-</span> <span class="sc">-</span><span class="dv">8</span></span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a>ylim_top    <span class="ot">&lt;-</span> k <span class="sc">+</span> <span class="dv">4</span></span>
+<span id="cb34-13"><a href="#cb34-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-14"><a href="#cb34-14" aria-hidden="true" tabindex="-1"></a><span class="do">### create the caterpillar plot</span></span>
+<span id="cb34-15"><a href="#cb34-15" aria-hidden="true" tabindex="-1"></a><span class="fu">forest</span>(yi, vi,</span>
+<span id="cb34-16"><a href="#cb34-16" aria-hidden="true" tabindex="-1"></a>       <span class="at">header   =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb34-17"><a href="#cb34-17" aria-hidden="true" tabindex="-1"></a>       <span class="at">xlim     =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">2.5</span>, <span class="fl">3.5</span>),        <span class="co"># adjust based on your effect size range</span></span>
+<span id="cb34-18"><a href="#cb34-18" aria-hidden="true" tabindex="-1"></a>       <span class="at">ylim     =</span> <span class="fu">c</span>(ylim_bottom, ylim_top),</span>
+<span id="cb34-19"><a href="#cb34-19" aria-hidden="true" tabindex="-1"></a>       <span class="at">order    =</span> <span class="st">"obs"</span>,               <span class="co"># order by size of yi</span></span>
+<span id="cb34-20"><a href="#cb34-20" aria-hidden="true" tabindex="-1"></a>       <span class="at">slab     =</span> <span class="cn">NA</span>, <span class="at">annotate =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb34-21"><a href="#cb34-21" aria-hidden="true" tabindex="-1"></a>       <span class="at">efac     =</span> <span class="dv">0</span>,</span>
+<span id="cb34-22"><a href="#cb34-22" aria-hidden="true" tabindex="-1"></a>       <span class="at">pch      =</span> <span class="dv">19</span>,</span>
+<span id="cb34-23"><a href="#cb34-23" aria-hidden="true" tabindex="-1"></a>       <span class="at">col      =</span> <span class="st">"gray40"</span>,</span>
+<span id="cb34-24"><a href="#cb34-24" aria-hidden="true" tabindex="-1"></a>       <span class="at">psize    =</span> <span class="fl">1.2</span>,                 <span class="co"># smaller than example since k is larger</span></span>
+<span id="cb34-25"><a href="#cb34-25" aria-hidden="true" tabindex="-1"></a>       <span class="at">cex.lab  =</span> <span class="dv">1</span>, <span class="at">cex.axis =</span> <span class="dv">1</span>,</span>
+<span id="cb34-26"><a href="#cb34-26" aria-hidden="true" tabindex="-1"></a>       <span class="at">lty      =</span> <span class="fu">c</span>(<span class="st">"solid"</span>, <span class="st">"blank"</span>))</span>
+<span id="cb34-27"><a href="#cb34-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-28"><a href="#cb34-28" aria-hidden="true" tabindex="-1"></a><span class="do">### overlay points for clarity</span></span>
+<span id="cb34-29"><a href="#cb34-29" aria-hidden="true" tabindex="-1"></a><span class="fu">points</span>(<span class="fu">sort</span>(yi), k<span class="sc">:</span><span class="dv">1</span>, <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">cex =</span> <span class="fl">0.4</span>)</span>
+<span id="cb34-30"><a href="#cb34-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-31"><a href="#cb34-31" aria-hidden="true" tabindex="-1"></a><span class="do">### add the pooled estimate as a summary polygon at the bottom</span></span>
+<span id="cb34-32"><a href="#cb34-32" aria-hidden="true" tabindex="-1"></a><span class="fu">addpoly</span>(riclpmCL, <span class="at">mlab =</span> <span class="st">""</span>, <span class="at">cex =</span> <span class="dv">1</span>)</span>
+<span id="cb34-33"><a href="#cb34-33" aria-hidden="true" tabindex="-1"></a><span class="fu">text</span>(<span class="sc">-</span><span class="fl">2.5</span>, <span class="sc">-</span><span class="dv">2</span>, <span class="st">"Overall Model"</span>, <span class="at">pos =</span> <span class="dv">4</span>, <span class="at">offset =</span> <span class="dv">0</span>, <span class="at">cex =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4mlm_clpm_test_files/figure-html/unnamed-chunk-28-1.png" class="img-fluid figure-img" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>What did we find here?</strong><br>
+Overall, we find a moderate cross-lagged effect from <code>life satisfaction</code> on <code>domain satisfaction</code>.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="time-lag-moderation-2" class="level3">
+<h3 class="anchored" data-anchor-id="time-lag-moderation-2">Time-lag Moderation</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>modRICLPM <span class="ot">&lt;-</span> <span class="fu">rma.mv</span>(</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">yi     =</span> yi,</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">V      =</span> clvar,</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">mods   =</span> <span class="sc">~</span> <span class="st">`</span><span class="at">Time lag</span><span class="st">`</span>,</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">random =</span> <span class="fu">list</span>(<span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> esid, </span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> waveid, </span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> studyid),</span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">tdist  =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> riclpm_long <span class="sc">|&gt;</span> <span class="fu">filter</span>(direction <span class="sc">==</span> <span class="st">"x_to_y"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>           <span class="fu">select</span>(yi, clvar, esid, waveid, studyid, <span class="st">`</span><span class="at">Time lag</span><span class="st">`</span>)</span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(modRICLPM, <span class="fu">here</span>(<span class="st">"clpm_test/model_output/modRICLPM_mlm.Rds"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<section id="results-2" class="level4">
+<h4 class="anchored" data-anchor-id="results-2">Results</h4>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>modRICLPM <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"clpm_test/model_output/modRICLPM_mlm.Rds"</span>))</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(modRICLPM)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Multivariate Meta-Analysis Model (k = 717; method: REML)
+
+    logLik    Deviance         AIC         BIC        AICc   
+  700.0647  -1400.1295  -1390.1295  -1367.2681  -1390.0449   
+
+Variance Components:
+
+            estim    sqrt  nlvls  fixed   factor 
+sigma^2.1  0.0030  0.0544    717     no     esid 
+sigma^2.2  0.0130  0.1142    114     no   waveid 
+sigma^2.3  0.0000  0.0000     38     no  studyid 
+
+Test for Residual Heterogeneity:
+QE(df = 715) = 5339.4822, p-val &lt; .0001
+
+Test of Moderators (coefficient 2):
+F(df1 = 1, df2 = 715) = 0.7848, p-val = 0.3760
+
+Model Results:
+
+            estimate      se     tval   df    pval    ci.lb   ci.ub    
+intrcpt       0.0431  0.0200   2.1532  715  0.0316   0.0038  0.0823  * 
+`Time lag`   -0.0070  0.0079  -0.8859  715  0.3760  -0.0225  0.0085    
+
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="time-lag-moderation-3" class="level3">
+<h3 class="anchored" data-anchor-id="time-lag-moderation-3">Time-lag Moderation</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>riclpm_long_x_to_y <span class="ot">&lt;-</span> riclpm_long <span class="sc">|&gt;</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(direction <span class="sc">==</span> <span class="st">"x_to_y"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">time_lag =</span> <span class="st">`</span><span class="at">Time lag</span><span class="st">`</span>) <span class="sc">|&gt;</span></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">time_lag_sq =</span> time_lag<span class="sc">^</span><span class="dv">2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(yi, clvar, esid, waveid, studyid, time_lag, time_lag_sq)</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>rimodCLPM_quad <span class="ot">&lt;-</span> <span class="fu">rma.mv</span>(</span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">yi     =</span> yi,</span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">V      =</span> clvar,</span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">mods   =</span> <span class="sc">~</span> time_lag <span class="sc">+</span> time_lag_sq,</span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">random =</span> <span class="fu">list</span>(<span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> esid, </span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> waveid, </span>
+<span id="cb38-13"><a href="#cb38-13" aria-hidden="true" tabindex="-1"></a>                <span class="sc">~</span><span class="dv">1</span> <span class="sc">|</span> studyid),</span>
+<span id="cb38-14"><a href="#cb38-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">tdist  =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb38-15"><a href="#cb38-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">data   =</span> riclpm_long_x_to_y</span>
+<span id="cb38-16"><a href="#cb38-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb38-17"><a href="#cb38-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-18"><a href="#cb38-18" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(rimodCLPM_quad, <span class="fu">here</span>(<span class="st">"clpm_test/model_output/rimodCLPM_quad_quad_mlm.Rds"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<section id="results-3" class="level4">
+<h4 class="anchored" data-anchor-id="results-3">Results</h4>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>rimodCLPM_quad <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">here</span>(<span class="st">"clpm_test/model_output/rimodCLPM_quad_quad_mlm.Rds"</span>))</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(rimodCLPM_quad)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Multivariate Meta-Analysis Model (k = 717; method: REML)
+
+    logLik    Deviance         AIC         BIC        AICc   
+  700.7286  -1401.4573  -1389.4573  -1362.0320  -1389.3384   
+
+Variance Components:
+
+            estim    sqrt  nlvls  fixed   factor 
+sigma^2.1  0.0030  0.0544    717     no     esid 
+sigma^2.2  0.0130  0.1139    114     no   waveid 
+sigma^2.3  0.0000  0.0000     38     no  studyid 
+
+Test for Residual Heterogeneity:
+QE(df = 714) = 5339.4674, p-val &lt; .0001
+
+Test of Moderators (coefficients 2:3):
+F(df1 = 2, df2 = 714) = 1.3392, p-val = 0.2627
+
+Model Results:
+
+             estimate      se     tval   df    pval    ci.lb   ci.ub    
+intrcpt        0.0796  0.0332   2.3952  714  0.0169   0.0143  0.1448  * 
+time_lag      -0.0393  0.0248  -1.5862  714  0.1131  -0.0880  0.0093    
+time_lag_sq    0.0043  0.0031   1.3754  714  0.1694  -0.0018  0.0103    
+
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
+</div>
+</div>
+</section>
+</section>
+</section>
+</section>
+<section id="faq" class="level1">
+<h1>FAQ</h1>
+<section id="why-not-perform-meta-analytic-structural-equation-modeling" class="level2">
+<h2 class="anchored" data-anchor-id="why-not-perform-meta-analytic-structural-equation-modeling">Why not perform meta-analytic structural-equation modeling?</h2>
+<section id="missing-data" class="level3">
+<h3 class="anchored" data-anchor-id="missing-data">Missing Data</h3>
+<p>If you read Bühler and colleagues, they actually use similar approach to our own. They estimated a CLPM (using only two timepoints), and a DPM (i.e., dynamic panel model, which removes time invariable confounding) meta-analytic models using 3 timepoints.</p>
+<p>For the CLPM, they simply calculated four different effects separately using correlation matrix. The calculated <code>T1X-T2X</code>, <code>T1Y-T2Y</code>, <code>T1X-T2Y</code>, and <code>T1Y-T2X</code>.<br>
+They then performed 4 separate <strong>3-level</strong> (accounting for between study and within study effects) ML meta-analytic models.</p>
+<p>Then in the second phase, they estimated the DPM using a relatively new yet supported analytic approach called <em>meta-analytic structural equation modeling</em>, it does pretty much what it says.</p>
+<p>It’s unclear why Bühler didn’t also use MA-SEM for CLPM. It may be due in part due to the fact that some studies may not have provided enough correlations to recreate a correlation/covariance matrix. As such, estimating each effect separately could have increased inclusion of studies. Yet, they could have also used FIML (which is a nice feature of MA-SEM), which they <em>did</em> use for their DPM, in a problematic manner too, I might add.</p>
+<p>In either case, DPM was modeled using 3 timepoints, using a OS-MA-SEM (i.e., one stage MA-SEM), which estimates a MA-SEM all at once using a provided covariance or correlation matrix.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>Why is this problematic?</strong><br>
+Bühler used studies that measured 3 timepoints and 2 timepoints (from before). Like any traditional SEM, the model would fail to run if researchers do not address missing data.</p>
+<p>In a case where the model runs with default settings, it would remove all studies that did not have 3 timepoints (i.e., dropping all 2 timepoint studies).</p>
+<p>To address this problem, Bühler used FIML to estimate T3 parameters in the MA-SEM. This is quite problematic (in my view), because while FIML in a tradition context is justified after establishing data is missing at random (and rarely completely at random), there is an added layer of complexity within an meta-analytic context.</p>
+<p>Meta-analyses attempt to synthesize population values by pooling existing studies which each tap into the population at some level. However, researchers may or may not publish data due to publication bias.</p>
+<p>Thus, FIML has the potential to add bias to 2 timepoint studies.</p>
+<p>Moreover, 1/3 (33.6%) of studies had only two timepoints, disregarding the fact that many others (T3 studies) also had missing correlations. High level of missingness likely biased by publication bias presents concerning questions about the results.</p>
+<p>One of our studies have 10 timepoints, which means FIML would be filling in missing data for 95% of our 2 or 3 timepoint studies, a source of extreme bias. In this case, we would have to decide between biasing our model or excluding a rich 10-timepoint dataset.</p>
+</div>
+</div>
+</section>
+<section id="publication-bias" class="level3">
+<h3 class="anchored" data-anchor-id="publication-bias">Publication Bias</h3>
+<p>At this time, publication bias adjusting methods are still limited for MA-SEM. In fact, <code>metasem</code> doesn’t provide any native support for publication bias adjustment. You have to use other functionality (which isn’t a big problem), but complicated for a meta-analytic context.</p>
+</section>
+<section id="why-3-step-approach-is-arguably-better." class="level3">
+<h3 class="anchored" data-anchor-id="why-3-step-approach-is-arguably-better.">Why 3-step approach is arguably better.</h3>
+<ol type="1">
+<li>We don’t need to address missing data at the meta-anaytic level in order to include all studies.</li>
+</ol>
+<p>One of the key limitations of the approach Bühler used was that you can only estimate T3 MA-SEM because they had sufficient number of 3 timepoint studies. This means that any studies with 4 or greater timepoints had to be excluded, or else you run into problem #1 (above).</p>
+<p>In our approach we include all timepoints because we add clustering for within-timepoint effects using a 4-level multi-level meta-analytic model.</p>
+<p>Instead, we can address missing data at the within-study level. By estimating the CLPM, we can add :::</p>
+</section>
+</section>
+<section id="are-standard-errors-reliable" class="level2">
+<h2 class="anchored" data-anchor-id="are-standard-errors-reliable">Are standard errors reliable?</h2>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Important
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>This section was written in part with GenAI as it steps outside of my familiarity. Claims should thus be taken with a healthy amount of caution/suspicion.</p>
+</div>
+</div>
+<p>Short answer: <strong>mostly yes, with one important caveat.</strong></p>
+<p>Our sampling variances (<code>clvar</code>) come from squaring the standard errors that <code>lavaan</code> produces via <code>parameterEstimates()</code>. These SEs are computed under maximum likelihood theory for the full model — meaning they already reflect the complexity of the CLPM (i.e., how many parameters are being estimated, how many predictors are in the model, the full correlation structure). This makes them more principled than a one-size-fits-all formula.</p>
+<section id="how-does-this-compare-to-bühler" class="level3">
+<h3 class="anchored" data-anchor-id="how-does-this-compare-to-bühler">How does this compare to Bühler?</h3>
+<p>Bühler and colleagues used a different approach altogether. Rather than estimating a CLPM in <code>lavaan</code>, they computed the CL effect analytically using a partial regression formula applied directly to the correlation columns:</p>
+<div class="sourceCode" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>es.x1_y2.y1 <span class="ot">&lt;-</span> (rx1y2 <span class="sc">-</span> ry1y2 <span class="sc">*</span> rx1y1) <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> rx1y1<span class="sc">^</span><span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>They then applied a <strong>Fisher’s <em>Z</em><sub>r</sub> transformation</strong> via <code>escalc(measure = "ZCOR", ...)</code>, which assigns a closed-form sampling variance of:</p>
+<p><span class="math display">\[v_i = \frac{1}{n_i - 3}\]</span></p>
+<p>This is elegant and simple, but it’s technically only valid for <em>Pearson correlations</em> — not partial regression coefficients. Bühler applies it to a partial β, which is an acknowledged approximation. It also assigns the same variance to every effect regardless of model complexity, which is another simplification.</p>
+<p>In contrast, our SE² from <code>lavaan</code> is specific to each CL estimate and accounts for the full model structure. For a simple 2-timepoint, 2-variable model, the two approaches will produce similar values. For a 3-timepoint CLPM with 6 variables, our approach is more appropriate.</p>
+</section>
+<section id="the-core-caveat" class="level3">
+<h3 class="anchored" data-anchor-id="the-core-caveat">The core caveat</h3>
+<p>Here’s where things get honest.</p>
+<p><code>lavaan</code> assumes the correlation matrix you provide was computed from <em>raw data</em>. But in our case, it’s made up of correlations <em>reported in primary studies</em>, each of which carries its own sampling error.</p>
+<p><code>lavaan</code> doesn’t know this. It treats the correlations as fixed, known quantities — so it can only account for sampling error due to finite sample size <em>within</em> the SEM, not the additional uncertainty from the fact that the correlations themselves are estimates.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>What this means in practice:</strong> Our <code>clvar</code> values are likely <strong>biased downward</strong> (underestimated) — they don’t account for the additional uncertainty coming from the fact that the input correlations are themselves estimates. This makes our 4-MLM slightly anti-conservative: CIs a bit too narrow, p-values a bit too small. This is a structural limitation of the 3-step approach, not something that can be fixed by switching to a different variance formula.</p>
+<p>Bühler’s <code>1/(N-3)</code> has the exact same problem, just in a different form.</p>
+</div>
+</div>
+</section>
+<section id="a-better-approach-becker-1992-delta-method" class="level3">
+<h3 class="anchored" data-anchor-id="a-better-approach-becker-1992-delta-method">A better approach: Becker (1992) delta method</h3>
+<p>It turns out Giletta and colleagues — whose 4-MLM framework we’re adapting — used a more principled variance formula, developed by Fernandez-Castilla, Constantin, Giletta, and Maes based on <strong>Becker (1992, 2009)</strong>.</p>
+<p>The core idea: instead of treating the input correlations as fixed truth, you acknowledge that they carry their own sampling error — and then <em>propagate</em> that uncertainty forward into the variance of the CL coefficient using the delta method. Concretely, this involves three steps.</p>
+<p>First, compute the asymptotic covariance matrix of the input correlations given N using <code>metaSEM::asyCov()</code>. This tells you how uncertain your crosslag, stability, and concurrent correlations are.</p>
+<p>Second, compute the Jacobian <code>A.mat</code> — the matrix of partial derivatives of the standardized β with respect to each input correlation. This tells you how sensitive β is to small errors in each correlation.</p>
+<p>Third, propagate:</p>
+<p><span class="math display">\[\text{Var}(\hat{\beta}) = \mathbf{A} \cdot \mathbf{V} \cdot \mathbf{A}^{\top}\]</span></p>
+<p>where <span class="math inline">\(\mathbf{V}\)</span> is the asymptotic covariance matrix of the correlations. This directly solves the core caveat above — the resulting <code>clvar</code> <em>does</em> account for correlation-level sampling error.</p>
+<section id="why-we-dont-use-it-for-now" class="level4">
+<h4 class="anchored" data-anchor-id="why-we-dont-use-it-for-now">Why we don’t use it (for now)</h4>
+<p>The Becker formula was derived for the simplest possible case: one cross-lagged effect, one stability effect, one concurrent correlation — a 2-variable, 2-timepoint model. The Jacobian <code>A.mat</code> has a closed-form solution in that case. For our setting, this gets complicated fast:</p>
+<ul>
+<li>Our <strong>lag-1 CLPM</strong> with 3 timepoints involves 6 variables and up to 15 input correlations. Deriving all the partial derivatives analytically is non-trivial.</li>
+<li>The <strong>RI-CLPM</strong> adds random intercept components — the mapping from input correlations to CL estimates is no longer a simple closed-form expression at all. It goes through lavaan’s ML estimation, which makes the Jacobian intractable analytically.</li>
+</ul>
+<p>So there’s a clean hierarchy here:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Approach</th>
+<th>Accounts for correlation sampling error?</th>
+<th>Handles 3tp / RI-CLPM?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fisher’s Zr <code>1/(N-3)</code></td>
+<td>No</td>
+<td>No (wrong metric entirely)</td>
+</tr>
+<tr class="even">
+<td>Becker delta method</td>
+<td><strong>Yes</strong></td>
+<td>Only for 2tp CLPM</td>
+</tr>
+<tr class="odd">
+<td>lavaan <code>se²</code></td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="a-possible-hybrid" class="level4">
+<h4 class="anchored" data-anchor-id="a-possible-hybrid">A possible hybrid</h4>
+<p>For <strong>2-timepoint studies</strong>, we could implement the Becker formula and use that as <code>clvar</code> instead of lavaan’s <code>se²</code>. For <strong>3-timepoint studies</strong>, lavaan’s SE is the best available option. This hybrid would give us the most defensible variance estimates across the dataset, and would align more closely with what Giletta actually did.</p>
+<p>This is worth doing in a future iteration, and worth noting as a limitation in the paper.</p>
+</section>
+</section>
+<section id="why-this-is-probably-okay-for-now" class="level3">
+<h3 class="anchored" data-anchor-id="why-this-is-probably-okay-for-now">Why this is probably okay for now</h3>
+<p>First, the between-study heterogeneity (<span class="math inline">\(\tau^2\)</span>) estimated in the 4-MLM absorbs much of the variability that <code>clvar</code> misses. The random effects structure in <code>rma.mv</code> is doing a lot of heavy lifting here.</p>
+<p>Second, we apply <strong>RVE correction</strong> (Pustejovsky &amp; Tipton, 2022) using <code>clubSandwich::coef_test(..., vcov = "CR2")</code>, which provides a more conservative, sandwich-based adjustment to the standard errors at the meta-analytic level. This further protects against misspecification of the within-study variance.</p>
+<div class="sourceCode" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">coef_test</span>(overallCL, <span class="at">vcov =</span> <span class="st">"CR2"</span>, <span class="at">cluster =</span> data<span class="sc">$</span>studyid)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In short: our <code>clvar</code> values are a reasonable approximation — better-motivated than Fisher’s Zr, and the 4-MLM random effects structure plus RVE correction compensate for what they miss. The theoretically ideal solution (Becker delta method) is tractable for 2tp studies and worth implementing. For 3tp CLPM and RI-CLPM, lavaan SE² is the best practical option available.</p>
+</div>
+</div>
+</section>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

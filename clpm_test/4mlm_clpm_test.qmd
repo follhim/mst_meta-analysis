@@ -1,0 +1,798 @@
+---
+title: "CLPM Proof of Concept"
+subtitle: "An Internal Demonstration"
+author: "Seungju Kim"
+format: 
+ html:
+  toc: true
+  toc-depth: 6
+  page-layout: full
+  grid:
+      body-width: 1000px
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r}
+#| include: false
+# install.packages("pacman")
+pacman::p_load(tidyverse, osfr, here, metafor, readr, psych, clubSandwich, robumeta, DT, readxl, lavaan, lavaangui)
+```
+
+```{r}
+#| eval: false
+#| include: false
+cr_project <- osf_retrieve_node("x5k4v")
+folders <- osf_ls_files(cr_project)
+
+# Filter to just Data and Script folders
+target_folders <- folders[folders$name %in% c("Data", "Script"), ]
+
+dir.create(here("test/clpm/"), recursive = TRUE, showWarnings = FALSE)
+
+target_folders |>
+  split(1:nrow(target_folders)) |>        # split into list of single-row tibbles
+  purrr::map(osf_ls_files) |>
+  purrr::list_rbind() |>
+  osf_download(path = here("test/clpm/"), conflicts = "overwrite")
+```
+
+```{r}
+#| include: false
+data <- read_excel(here("clpm_test/data/Data - Life Satisfaction and Domain Satisfaction.xlsx"), na = "NA")
+```
+
+# Main Objective
+
+:::callout-note
+1.  To articulate a 3-step meta-analytic estimation approach.
+2.  To provide examples that serve as a proof of concept. 
+:::
+
+## What is the main analytical strategy?
+
+1.  We will estimate a meta-analytic CLPM, to pool **classic** cross-lagged effects.
+2.  We will estimate a meta-analytic RI-CLPM, to pool **within-person** cross-lagged effects.
+
+For the purposes of this demonstration, we will be using data from this meta-analysis. 
+
+> Bühler, J. L., Scheling, L., Aebi, J. A., Lüdtke, O., & Orth, U. (2026). Life satisfaction and domain satisfaction: A systematic review and meta-analysis of longitudinal studies. European Journal of Personality, 08902070261423578. https://doi.org/10.1177/08902070261423578
+
+### What is the 3-Step Approach? And who created it?
+A great question. An an equally great response: it's **new** and created by **me**. Not entirely of course. 
+
+But overall, our approach has not been done before, yet I believe it is defensible because they largely piece together top recommendations and existing approaches. 
+
+### Step 1: Create the correlation/covariance matrix
+In order to estimate a (RI-)CLPM model, we need to have either a correlation or covariance matrix. 
+
+This will be fed into `lavaan` to estimate the CLPM model.
+
+### Step 2: We will estimate the CLPM model
+Using the matrix provided, we will estimate the CLPM model **locally** in `lavaan` individually for each within-study pair (X-Y, X-Z).
+
+### Step 3: We will estimate a 4-level ML-Meta-Analytic Model
+We will extract all CL effects of interest (so X->Y, or Y->X) into separate 4-level ML-MAMs.
+
+I unpack how each would work below.
+
+# Step 1. Creating the correlation matrix
+
+To estimate any model in `lavaan`, we need a covariance or correlation matrix.
+Preference will be given to covariance, but correlation will be fine.
+All we need are **standardized** CL effects, which can be done with correlation matrix. 
+For any combination of X and Y, we need all possible correlations.
+
+For 3 timepoints, we need 14 correlations. 
+
+### Conceptual Example
+**A Classic CLPM with 3 Timepoints**
+```{r}
+#| eval: false
+#| echo: true
+#| code-line-numbers: "|2-3|5-7|"
+CLPM <- '
+  t2x + t2y ~ t1x + t1y
+  t3x + t3y ~ t2x + t2y
+
+  t1x ~~ t1y
+  t2x ~~ t2y
+  t3x ~~ t3y
+'
+```
+
+Here we model the CLPM, with 3 timepoints. In lines 2-3, you can see the auto-regressive and cross-lagged effects modeled (where we take into account the outcome at baseline).
+
+We also specify covariance between predictors at each timepoint. 
+
+**CLPM in `lavaan`**
+
+```{r}
+#| eval: false
+#| echo: true
+#| code-line-numbers: "|2|3|4|5|6"
+sem(
+  model = CLPM,
+  data = NULL,
+  sample.cov = studyid_001_cov,
+  sample.nobs = 300
+)
+```
+
+```{r}
+#| include: false
+make_corr_mat <- function(row, vars = c("t1x","t2x","t3x","t1y","t2y","t3y")) {
+  v <- as.numeric(row)
+  n <- length(vars)
+  R <- diag(1, n)
+  dimnames(R) <- list(vars, vars)
+  R[lower.tri(R)] <- v
+  R[upper.tri(R)] <- t(R)[upper.tri(R)]
+  R
+}
+```
+
+First, we should look at the 15 different correlations we need to create a correlation matrix. 
+```{r}
+data[21, 24:38]
+```
+
+Next, we need to convert these correlations into a matrix format. 
+```{r}
+studyid_001_cov <- make_corr_mat(data[21, 24:38])
+studyid_001_cov
+```
+
+
+This matrix will then be used by `lavaan` to estimate a CLPM.
+
+# Step 2. Estimate (RI-)CLPM
+
+This next part is pretty simple, we estimate the CLPM. Specifically, we need to estimate all possible order of lag effects. 
+
+:::callout-tip
+An "order" refers to the degree of separation from one timepoint to another.  
+For example, consider a lag(1) effect: that's simply T1X->T2Y, or T4Y->T5X.  
+A second order lag, lag(2), would be T1X->T3X, and T4Y->T6X.
+
+When we only have three timepoints, we would simply drop T2variables, as we cannot calculate at lag(2) effect for them. 
+:::
+
+## CLPM
+
+Notice lines 2-3, which specify the lagged effects (both autoregressive and cross-lagged). Lines 5-7, specify we want to acknowledge that variables in the same timepoint likely have a relationship with one another, and thus we let them **covary.**
+
+### Lag(1)
+```{r}
+#| code-line-numbers: true
+CLPM <- '
+  t2x + t2y ~ t1x + t1y
+  t3x + t3y ~ t2x + t2y
+
+  t1x ~~ t1y
+  t2x ~~ t2y
+  t3x ~~ t3y
+'
+
+clpm_fit <- sem(
+  model = CLPM, # we supply model specification above
+  data = NULL, 
+  sample.cov = studyid_001_cov, # we tell lavaan the correlation matrix
+  sample.nobs = 300 # we need to tell lavaan the sample size
+)
+
+summary(clpm_fit, fit.measures = T, standardized = T)
+```
+
+:::callout-note
+**You will notice** standardized and unstandardized parameters are identical. That's in part due to the fact that our covariance matrix is a correlation matrix (i.e., standardized already). 
+:::
+
+![**Figure 1.** CLPM](figures/clpm_1.png)
+
+We can also estimate a 2nd order lag effect (e.g., lag[2]). 
+
+### Lag(2)
+```{r}
+#| code-line-numbers: true
+CLPM_lag2 <- '
+  t3x + t3y ~ t1x + t1y
+
+  t1x ~~ t1y
+  t3x ~~ t3y
+'
+
+clpm_lag2_fit <- sem(
+  model = CLPM_lag2,
+  data = NULL,
+  sample.cov = studyid_001_cov,
+  sample.nobs = 300
+)
+
+summary(clpm_lag2_fit, fit.measures = T, standardized = T)
+```
+
+![**Figure 2.** CLPM with lag(2) effects](figures/clpm_lag2.png)
+
+## RI-CLPM
+Now let's do a within-person model.
+
+### Lag(1)
+```{r}
+#| code-line-numbers: true
+RICLPM <- '
+  # Create between components (random intercepts)
+  RIx =~ 1*t1x + 1*t2x + 1*t3x 
+  RIy =~ 1*t1y + 1*t2y + 1*t3y
+  
+  # Create within-person centered variables
+  wt1x =~ 1*t1x
+  wt2x =~ 1*t2x
+  wt3x =~ 1*t3x 
+  wt1y =~ 1*t1y
+  wt2y =~ 1*t2y
+  wt3y =~ 1*t3y
+
+  # Estimate lagged effects between within-person centered variables
+  wt2x + wt2y ~ wt1x + wt1y
+  wt3x + wt3y ~ wt2x + wt2y
+
+  # Estimate covariance between within-person centered variables at first wave
+  wt1x ~~ wt1y # Covariance
+  
+  # Estimate covariances between residuals of within-person centered variables 
+  # (i.e., innovations)
+  wt2x ~~ wt2y
+  wt3x ~~ wt3y
+  
+  # Estimate variance and covariance of random intercepts
+  RIx ~~ RIx
+  RIy ~~ RIy
+  RIx ~~ RIy
+
+  # Estimate (residual) variance of within-person centered variables
+  wt1x ~~ wt1x # Variances
+  wt1y ~~ wt1y 
+  wt2x ~~ wt2x # Residual variances
+  wt2y ~~ wt2y 
+  wt3x ~~ wt3x 
+  wt3y ~~ wt3y 
+'
+
+RICLPM_lag1_fit <- lavaan(RICLPM, 
+                          sample.cov = studyid_001_cov,
+                          sample.nobs = 300
+) 
+
+summary(RICLPM_lag1_fit, fit.measures = T, standardized = T)
+# plot_lavaan(RICLPM_lag1_fit)
+```
+
+
+::: {.column-screen}
+![**Figure 3**. RI-CLPM with lag(1)](figures/riclpm_lag1.png)
+:::
+
+
+### Lag(2)
+```{r}
+#| code-line-numbers: true
+RICLPM_lag2 <- '
+  # Create between components (random intercepts)
+  RIx =~ 1*t1x + 1*t2x + 1*t3x 
+  RIy =~ 1*t1y + 1*t2y + 1*t3y
+  
+  # Create within-person centered variables
+  wt1x =~ 1*t1x
+  wt2x =~ 1*t2x
+  wt3x =~ 1*t3x 
+  wt1y =~ 1*t1y
+  wt2y =~ 1*t2y
+  wt3y =~ 1*t3y
+  
+  
+  # Estimate lagged effects between within-person centered variables
+  wt3x + wt3y ~ wt1x + wt1y
+
+  # Estimate covariance between within-person centered variables at first wave
+  wt1x ~~ wt1y # Covariance
+  wt3x ~~ wt3y
+  
+  # Estimate variance and covariance of random intercepts
+  RIx ~~ RIx
+  RIy ~~ RIy
+  RIx ~~ RIy
+
+  # Estimate (residual) variance of within-person centered variables
+  wt1x ~~ wt1x # Variances
+  wt1y ~~ wt1y 
+  wt3x ~~ wt3x 
+  wt3y ~~ wt3y 
+'
+
+RICLPM_lag2_fit <- lavaan(RICLPM_lag2, 
+                          sample.cov = studyid_001_cov,
+                          sample.nobs = 300
+) 
+
+summary(RICLPM_lag2_fit, fit.measures = T, standardized = T)
+# plot_lavaan(RICLPM_lag2_fit)
+```
+
+
+::: {.column-screen}
+![**Figure 4**. RI-CLPM with lag(2)](figures/riclpm_lag2.png)
+:::
+
+### Problem #1: How will we handle missing data?
+
+When studies report correlation table, they are almost always use **pairwise** deletion.
+This is problematic, because sample sizes can vary from one timepoint to another, something `lavaan` or any statistical software is not able to take into account. 
+
+::: {style="text-align: center;"}
+*N*~T1~ = 300  
+*N*~T2~ = 100
+:::
+
+For any correlation/covariance matrix, we need to tell `lavaan` the # of observations. 
+You cannot tell `lavaan` the pairwise sample for one parameter, and a different one for another. 
+
+#### Possible Solutions
+-  Best case scenario
+   -  We have access to raw data
+   -  We can estimate a CLPM like any other study using FIML.
+   -  FILM pairwise correlation matrix is provided.
+-  2nd best scenario
+   -  Authors give us a FIML covariance/correlation matrix
+   -  We can just tell `lavaan` the full sample size.
+-  Worst case scenario
+   -  use the smallest # of observations when estimating CLPM, to be conservative.
+
+## Stream-lined Workflow
+Knowing that we can estimate the model, using a correlation matrix, we can now create an R-script workflow that will facilitate this process. 
+
+Moreover, when the workflow detects an error or warning, we will force the generated CL values to be "CHECK-REQUIRED", which will draw our attention to validating the findings. Otherwise, we will use generated parameters in the 4-ML-MAM.
+
+**1. Load & filter data.** Reads the Excel file and drops rows missing the minimum required correlations (rx1x2, rx1y1, rx1y2, rx2y1, rx2y2, ry1y2) or sample size.
+
+**2. Detect timepoints per row.** For each row, checks whether the T3 correlations (rx1x3, rx2x3, ry1y3, etc.) are present. This determines which models can run.
+
+**3. Build the correlation matrix.** Assembles either a 6×6 named matrix (3tp: t1x–t3x, t1y–t3y) or 4×4 (2tp: t1x–t2x, t1y–t2y) from the 15 r-columns. Runs a positive-definiteness check — non-PD matrices are skipped to prevent degenerate model estimates.
+
+**4. Fit models.** For each row:
+
+-  *3tp studies*: fits CLPM-lag1 (T1→T2 and T2→T3 in one model), CLPM-lag2 (T1→T3 only, using a 4×4 submatrix), RI-CLPM-lag1, and RI-CLPM-lag2.
+-  *2tp studies*: fits CLPM-lag1 only. RI-CLPM is skipped — it's statistically unidentified with only 2 timepoints.
+
+All fits are wrapped in error/warning handlers. If a model fails, the rows are still created but `yi` and `clvar` are set to `NA` with the error message stored in `flag_msg` so you can audit them later.
+
+**5. Extract CL effects.** From each fitted model, pulls the specific cross-lagged parameters (e.g., `t2y ~ t1x` for x→y at T1T2) from `parameterEstimates()`. The effect estimate (`est`) becomes `yi`; `se²` becomes `clvar`.
+
+**6. Stack into long format.** All extracted effects across all rows and models are row-bound into one tibble — one row per CL estimate. Assigns globally unique `esid` (per estimate) and `waveid` (per study × model × lag × wave combination).
+
+**7. Join source data.** Left-joins all 39 original columns back by `studyid`, so every moderator variable is available without any extra steps.
+
+**8. Save outputs.** Writes five CSVs: the full table plus subsets by model (CLPM / RI-CLPM) and direction (x→y / y→x), ready to pass directly into `rma.mv()`.
+
+:::callout-important
+To ensure validity, I would randomly test 10 models.
+:::
+
+### CLPM Data
+
+```{r}
+#| include: FALSE
+clpm_long <- read_csv(here("clpm_test/data/outputs/cl_effects_clpm.csv"))
+```
+
+```{r}
+head(clpm_long) %>%
+  DT::datatable()
+```
+
+### RI-CLPM Data
+
+```{r}
+#| include: FALSE
+riclpm_long <- read_csv(here("clpm_test/data/outputs/cl_effects_riclpm.csv"))
+```
+
+```{r}
+head(riclpm_long) %>%
+  DT::datatable()
+```
+
+
+# Step 3. Estimating a 4-ML Meta-Analytic Model
+
+:::callout-note
+In the final step, we simply extract the CL effects of interest, and then insert them into a 4-ML meta-analytic model. 
+:::
+
+## CLPM 4-ML-MAM
+```{r}
+#| eval: FALSE
+overallCL <- rma.mv(
+  yi     = yi,
+  V      = clvar,
+  random = list(~1 | esid, 
+                ~1 | waveid, 
+                ~1 | studyid),
+  tdist  = TRUE,
+  data = clpm_long |> filter(direction == "x_to_y") |>
+           select(yi, clvar, esid, waveid, studyid)
+)
+
+saveRDS(overallCL, here("clpm_test/model_output/clpm_mlm.Rds"))
+```
+
+### Overall Results
+```{r}
+overallCL <- readRDS(here("clpm_test/model_output/clpm_mlm.Rds"))
+summary(overallCL)
+```
+
+#### Funnel Plot
+```{r}
+funnel(overallCL,  yaxis="vinv", xlab = "Effect size")
+```
+
+#### Catapillar Plot
+```{r}
+#| fig-height: 20
+#| fig-width: 8
+### pull effect sizes and variances from the model object
+yi <- overallCL$yi
+vi <- overallCL$vi
+k  <- overallCL$k       # number of effect sizes
+
+### order by effect size magnitude (largest to smallest, top to bottom)
+order_idx <- order(yi, decreasing = TRUE)
+yi_ord <- yi[order_idx]
+
+### set up plot margins/limits dynamically based on k
+ylim_bottom <- -8
+ylim_top    <- k + 4
+
+### create the caterpillar plot
+forest(yi, vi,
+       header   = FALSE,
+       xlim     = c(-2.5, 3.5),        # adjust based on your effect size range
+       ylim     = c(ylim_bottom, ylim_top),
+       order    = "obs",               # order by size of yi
+       slab     = NA, annotate = FALSE,
+       efac     = 0,
+       pch      = 19,
+       col      = "gray40",
+       psize    = 1.2,                 # smaller than example since k is larger
+       cex.lab  = 1, cex.axis = 1,
+       lty      = c("solid", "blank"))
+
+### overlay points for clarity
+points(sort(yi), k:1, pch = 19, cex = 0.4)
+
+### add the pooled estimate as a summary polygon at the bottom
+addpoly(overallCL, mlab = "", cex = 1)
+text(-2.5, -2, "Overall Model", pos = 4, offset = 0, cex = 1)
+```
+
+:::callout-note
+**What did we find here?**  
+Overall, we find a moderate cross-lagged effect from `life satisfaction` on `domain satisfaction`. 
+:::
+
+### Time-lag Moderation
+```{r}
+#| eval: FALSE
+modCLPM <- rma.mv(
+  yi     = yi,
+  V      = clvar,
+  mods   = ~ `Time lag`,
+  random = list(~1 | esid, 
+                ~1 | waveid, 
+                ~1 | studyid),
+  tdist  = TRUE,
+  data = clpm_long |> filter(direction == "x_to_y") |>
+           select(yi, clvar, esid, waveid, studyid, `Time lag`)
+)
+
+saveRDS(modCLPM, here("clpm_test/model_output/modCLPM_mlm.Rds"))
+```
+
+#### Results
+```{r}
+modCLPM <- readRDS(here("clpm_test/model_output/modCLPM_mlm.Rds"))
+summary(modCLPM)
+```
+
+
+### Time-lag Moderation
+```{r}
+clpm_long_x_to_y <- clpm_long |>
+  filter(direction == "x_to_y") |>
+  rename(time_lag = `Time lag`) |>
+  mutate(time_lag_sq = time_lag^2) |>
+  select(yi, clvar, esid, waveid, studyid, time_lag, time_lag_sq)
+
+modCLPM_quad <- rma.mv(
+  yi     = yi,
+  V      = clvar,
+  mods   = ~ time_lag + time_lag_sq,
+  random = list(~1 | esid, 
+                ~1 | waveid, 
+                ~1 | studyid),
+  tdist  = TRUE,
+  data   = clpm_long_x_to_y
+)
+
+saveRDS(modCLPM_quad, here("clpm_test/model_output/modCLPM_quad_mlm.Rds"))
+```
+
+#### Results
+```{r}
+modCLPM_quad <- readRDS(here("clpm_test/model_output/modCLPM_quad_mlm.Rds"))
+summary(modCLPM_quad)
+```
+
+## RI-CLPM 4-ML-MAM
+
+```{r}
+#| eval: FALSE
+riclpmCL <- rma.mv(
+  yi     = yi,
+  V      = clvar,
+  random = list(~1 | esid, 
+                ~1 | waveid, 
+                ~1 | studyid),
+  tdist  = TRUE,
+  data = riclpm_long |> filter(direction == "x_to_y") |>
+           select(yi, clvar, esid, waveid, studyid)
+)
+
+saveRDS(riclpmCL, here("clpm_test/model_output/riclpm_mlm.Rds"))
+```
+
+### Overall Results
+```{r}
+riclpmCL <- readRDS(here("clpm_test/model_output/riclpm_mlm.Rds"))
+summary(riclpmCL)
+```
+
+#### Funnel Plot
+```{r}
+funnel(riclpmCL,  yaxis="vinv", xlab = "Effect size")
+```
+
+#### Catapillar Plot
+```{r}
+#| fig-height: 20
+#| fig-width: 8
+### pull effect sizes and variances from the model object
+yi <- riclpmCL$yi
+vi <- riclpmCL$vi
+k  <- riclpmCL$k       # number of effect sizes
+
+### order by effect size magnitude (largest to smallest, top to bottom)
+order_idx <- order(yi, decreasing = TRUE)
+yi_ord <- yi[order_idx]
+
+### set up plot margins/limits dynamically based on k
+ylim_bottom <- -8
+ylim_top    <- k + 4
+
+### create the caterpillar plot
+forest(yi, vi,
+       header   = FALSE,
+       xlim     = c(-2.5, 3.5),        # adjust based on your effect size range
+       ylim     = c(ylim_bottom, ylim_top),
+       order    = "obs",               # order by size of yi
+       slab     = NA, annotate = FALSE,
+       efac     = 0,
+       pch      = 19,
+       col      = "gray40",
+       psize    = 1.2,                 # smaller than example since k is larger
+       cex.lab  = 1, cex.axis = 1,
+       lty      = c("solid", "blank"))
+
+### overlay points for clarity
+points(sort(yi), k:1, pch = 19, cex = 0.4)
+
+### add the pooled estimate as a summary polygon at the bottom
+addpoly(riclpmCL, mlab = "", cex = 1)
+text(-2.5, -2, "Overall Model", pos = 4, offset = 0, cex = 1)
+```
+
+:::callout-note
+**What did we find here?**  
+Overall, we find a moderate cross-lagged effect from `life satisfaction` on `domain satisfaction`. 
+:::
+
+### Time-lag Moderation
+```{r}
+#| eval: FALSE
+modRICLPM <- rma.mv(
+  yi     = yi,
+  V      = clvar,
+  mods   = ~ `Time lag`,
+  random = list(~1 | esid, 
+                ~1 | waveid, 
+                ~1 | studyid),
+  tdist  = TRUE,
+  data = riclpm_long |> filter(direction == "x_to_y") |>
+           select(yi, clvar, esid, waveid, studyid, `Time lag`)
+)
+
+saveRDS(modRICLPM, here("clpm_test/model_output/modRICLPM_mlm.Rds"))
+```
+
+#### Results
+```{r}
+modRICLPM <- readRDS(here("clpm_test/model_output/modRICLPM_mlm.Rds"))
+summary(modRICLPM)
+```
+
+### Time-lag Moderation
+```{r}
+riclpm_long_x_to_y <- riclpm_long |>
+  filter(direction == "x_to_y") |>
+  rename(time_lag = `Time lag`) |>
+  mutate(time_lag_sq = time_lag^2) |>
+  select(yi, clvar, esid, waveid, studyid, time_lag, time_lag_sq)
+
+rimodCLPM_quad <- rma.mv(
+  yi     = yi,
+  V      = clvar,
+  mods   = ~ time_lag + time_lag_sq,
+  random = list(~1 | esid, 
+                ~1 | waveid, 
+                ~1 | studyid),
+  tdist  = TRUE,
+  data   = riclpm_long_x_to_y
+)
+
+saveRDS(rimodCLPM_quad, here("clpm_test/model_output/rimodCLPM_quad_quad_mlm.Rds"))
+```
+
+#### Results
+```{r}
+rimodCLPM_quad <- readRDS(here("clpm_test/model_output/rimodCLPM_quad_quad_mlm.Rds"))
+summary(rimodCLPM_quad)
+```
+
+# FAQ
+
+## Why not perform meta-analytic structural-equation modeling?
+### Missing Data
+If you read Bühler and colleagues, they actually use similar approach to our own. They estimated a CLPM (using only two timepoints), and a DPM (i.e., dynamic panel model, which removes time invariable confounding) meta-analytic models using 3 timepoints.
+
+For the CLPM, they simply calculated four different effects separately using correlation matrix. The calculated `T1X-T2X`, `T1Y-T2Y`, `T1X-T2Y`, and `T1Y-T2X`.  
+They then performed 4 separate **3-level** (accounting for between study and within study effects) ML meta-analytic models. 
+
+Then in the second phase, they estimated the DPM using a relatively new yet supported analytic approach called *meta-analytic structural equation modeling*, it does pretty much what it says. 
+
+It's unclear why Bühler didn't also use MA-SEM for CLPM. It may be due in part due to the fact that some studies may not have provided enough correlations to recreate a correlation/covariance matrix. As such, estimating each effect separately could have increased inclusion of studies. Yet, they could have also used FIML (which is a nice feature of MA-SEM), which they *did* use for their DPM, in a problematic manner too, I might add.
+
+In either case, DPM was modeled using 3 timepoints, using a OS-MA-SEM (i.e., one stage MA-SEM), which estimates a MA-SEM all at once using a provided covariance or correlation matrix. 
+
+:::callout-warning
+**Why is this problematic?**  
+Bühler used studies that measured 3 timepoints and 2 timepoints (from before). Like any traditional SEM, the model would fail to run if researchers do not address missing data. 
+
+In a case where the model runs with default settings, it would remove all studies that did not have 3 timepoints (i.e., dropping all 2 timepoint studies). 
+
+To address this problem, Bühler used FIML to estimate T3 parameters in the MA-SEM. This is quite problematic (in my view), because while FIML in a tradition context is justified after establishing data is missing at random (and rarely completely at random), there is an added layer of complexity within an meta-analytic context. 
+
+Meta-analyses attempt to synthesize population values by pooling existing studies which each tap into the population at some level. However, researchers may or may not publish data due to publication bias. 
+
+Thus, FIML has the potential to add bias to 2 timepoint studies. 
+
+Moreover, 1/3 (33.6%) of studies had only two timepoints, disregarding the fact that many others (T3 studies) also had missing correlations. High level of missingness likely biased by publication bias presents concerning questions about the results. 
+
+One of our studies have 10 timepoints, which means FIML would be filling in missing data for 95% of our 2 or 3 timepoint studies, a source of extreme bias. In this case, we would have to decide between biasing our model or excluding a rich 10-timepoint dataset.
+:::
+
+### Publication Bias
+At this time, publication bias adjusting methods are still limited for MA-SEM. In fact, `metasem` doesn't provide any native support for publication bias adjustment. You have to use other functionality (which isn't a big problem), but complicated for a meta-analytic context.
+
+### Why 3-step approach is arguably better.
+
+1.  We don't need to address missing data at the meta-anaytic level in order to include all studies. 
+
+One of the key limitations of the approach Bühler used was that you can only estimate T3 MA-SEM because they had sufficient number of 3 timepoint studies. This means that any studies with 4 or greater timepoints had to be excluded, or else you run into problem #1 (above).
+
+In our approach we include all timepoints because we add clustering for within-timepoint effects using a 4-level multi-level meta-analytic model. 
+
+Instead, we can address missing data at the within-study level. By estimating the CLPM, we can add
+:::
+
+## Are standard errors reliable?
+
+:::callout-important
+This section was written in part with GenAI as it steps outside of my familiarity. Claims should thus be taken with a healthy amount of caution/suspicion.
+:::
+
+Short answer: **mostly yes, with one important caveat.**
+
+Our sampling variances (`clvar`) come from squaring the standard errors that `lavaan` produces via `parameterEstimates()`. These SEs are computed under maximum likelihood theory for the full model — meaning they already reflect the complexity of the CLPM (i.e., how many parameters are being estimated, how many predictors are in the model, the full correlation structure). This makes them more principled than a one-size-fits-all formula.
+
+### How does this compare to Bühler?
+
+Bühler and colleagues used a different approach altogether. Rather than estimating a CLPM in `lavaan`, they computed the CL effect analytically using a partial regression formula applied directly to the correlation columns:
+
+```r
+es.x1_y2.y1 <- (rx1y2 - ry1y2 * rx1y1) / (1 - rx1y1^2)
+```
+
+They then applied a **Fisher's *Z*~r~ transformation** via `escalc(measure = "ZCOR", ...)`, which assigns a closed-form sampling variance of:
+
+$$v_i = \frac{1}{n_i - 3}$$
+
+This is elegant and simple, but it's technically only valid for *Pearson correlations* — not partial regression coefficients. Bühler applies it to a partial β, which is an acknowledged approximation. It also assigns the same variance to every effect regardless of model complexity, which is another simplification.
+
+In contrast, our SE² from `lavaan` is specific to each CL estimate and accounts for the full model structure. For a simple 2-timepoint, 2-variable model, the two approaches will produce similar values. For a 3-timepoint CLPM with 6 variables, our approach is more appropriate.
+
+### The core caveat
+
+Here's where things get honest.
+
+`lavaan` assumes the correlation matrix you provide was computed from *raw data*. But in our case, it's made up of correlations *reported in primary studies*, each of which carries its own sampling error.
+
+`lavaan` doesn't know this. It treats the correlations as fixed, known quantities — so it can only account for sampling error due to finite sample size *within* the SEM, not the additional uncertainty from the fact that the correlations themselves are estimates.
+
+:::callout-warning
+**What this means in practice:**
+Our `clvar` values are likely **biased downward** (underestimated) — they don't account for the additional uncertainty coming from the fact that the input correlations are themselves estimates. This makes our 4-MLM slightly anti-conservative: CIs a bit too narrow, p-values a bit too small. This is a structural limitation of the 3-step approach, not something that can be fixed by switching to a different variance formula.
+
+Bühler's `1/(N-3)` has the exact same problem, just in a different form.
+:::
+
+### A better approach: Becker (1992) delta method
+
+It turns out Giletta and colleagues — whose 4-MLM framework we're adapting — used a more principled variance formula, developed by Fernandez-Castilla, Constantin, Giletta, and Maes based on **Becker (1992, 2009)**.
+
+The core idea: instead of treating the input correlations as fixed truth, you acknowledge that they carry their own sampling error — and then *propagate* that uncertainty forward into the variance of the CL coefficient using the delta method. Concretely, this involves three steps.
+
+First, compute the asymptotic covariance matrix of the input correlations given N using `metaSEM::asyCov()`. This tells you how uncertain your crosslag, stability, and concurrent correlations are.
+
+Second, compute the Jacobian `A.mat` — the matrix of partial derivatives of the standardized β with respect to each input correlation. This tells you how sensitive β is to small errors in each correlation.
+
+Third, propagate:
+
+$$\text{Var}(\hat{\beta}) = \mathbf{A} \cdot \mathbf{V} \cdot \mathbf{A}^{\top}$$
+
+where $\mathbf{V}$ is the asymptotic covariance matrix of the correlations. This directly solves the core caveat above — the resulting `clvar` *does* account for correlation-level sampling error.
+
+#### Why we don't use it (for now)
+
+The Becker formula was derived for the simplest possible case: one cross-lagged effect, one stability effect, one concurrent correlation — a 2-variable, 2-timepoint model. The Jacobian `A.mat` has a closed-form solution in that case. For our setting, this gets complicated fast:
+
+- Our **lag-1 CLPM** with 3 timepoints involves 6 variables and up to 15 input correlations. Deriving all the partial derivatives analytically is non-trivial.
+- The **RI-CLPM** adds random intercept components — the mapping from input correlations to CL estimates is no longer a simple closed-form expression at all. It goes through lavaan's ML estimation, which makes the Jacobian intractable analytically.
+
+So there's a clean hierarchy here:
+
+| Approach | Accounts for correlation sampling error? | Handles 3tp / RI-CLPM? |
+|---|---|---|
+| Fisher's Zr `1/(N-3)` | No | No (wrong metric entirely) |
+| Becker delta method | **Yes** | Only for 2tp CLPM |
+| lavaan `se²` | No | **Yes** |
+
+#### A possible hybrid
+
+For **2-timepoint studies**, we could implement the Becker formula and use that as `clvar` instead of lavaan's `se²`. For **3-timepoint studies**, lavaan's SE is the best available option. This hybrid would give us the most defensible variance estimates across the dataset, and would align more closely with what Giletta actually did.
+
+This is worth doing in a future iteration, and worth noting as a limitation in the paper.
+
+### Why this is probably okay for now
+
+First, the between-study heterogeneity ($\tau^2$) estimated in the 4-MLM absorbs much of the variability that `clvar` misses. The random effects structure in `rma.mv` is doing a lot of heavy lifting here.
+
+Second, we apply **RVE correction** (Pustejovsky & Tipton, 2022) using `clubSandwich::coef_test(..., vcov = "CR2")`, which provides a more conservative, sandwich-based adjustment to the standard errors at the meta-analytic level. This further protects against misspecification of the within-study variance.
+
+```r
+coef_test(overallCL, vcov = "CR2", cluster = data$studyid)
+```
+
+:::callout-note
+In short: our `clvar` values are a reasonable approximation — better-motivated than Fisher's Zr, and the 4-MLM random effects structure plus RVE correction compensate for what they miss. The theoretically ideal solution (Becker delta method) is tractable for 2tp studies and worth implementing. For 3tp CLPM and RI-CLPM, lavaan SE² is the best practical option available.
+:::
